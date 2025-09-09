@@ -1,0 +1,59 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class UserModel {
+  final String id;
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String? phone;
+  final String role;
+  final String? picture;
+  final String? birthdate;
+  final String? gender;
+  final double? height;
+  final double? weight;
+  final List<Map<String, dynamic>>? notes;
+  final List<Map<String, dynamic>>? colorHistory;
+  final String? address;
+  final String? coins;
+
+  UserModel({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    required this.email,
+    this.phone,
+    required this.role,
+    this.picture,
+    this.birthdate,
+    this.gender,
+    this.height,
+    this.weight,
+    this.notes,
+    this.colorHistory,
+    this.address,
+    this.coins,
+  });
+
+  factory UserModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return UserModel(
+      id: doc.id,
+      firstName: data['firstName'] ?? '',
+      lastName: data['lastName'] ?? '',
+      email: data['email'] ?? '',
+      phone: data['phone'],
+      role: data['role'] ?? 'user',
+      picture: data['photoUrl'],
+      birthdate: data['birthdate'],
+      gender: data['gender'],
+      height: (data['height'] as num?)?.toDouble(),
+      weight: (data['weight'] as num?)?.toDouble(),
+      notes: (data['notes'] as List?)?.cast<Map<String, dynamic>>(),
+      colorHistory: (data['colorHistory'] as List?)?.cast<Map<String, dynamic>>(),
+      address: data['city'],
+      coins: data['total_coins'].toString() ?? '0',
+    );
+  }
+}
+
