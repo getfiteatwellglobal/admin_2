@@ -84,6 +84,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
           final address   = data['city'] ?? 'Unknown';
           final birthday = data['birthdate'] ?? '-';
           final role = data['role'] ?? 'Unknown';
+          String? universityName = data['universityName'];
           final streakWidget = FutureBuilder<DocumentSnapshot>(
             future: FirebaseFirestore.instance
                 .collection('rewards')
@@ -236,15 +237,15 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                           await _updateUser({
                             'colorHistory': FieldValue.arrayUnion([newEntry]),
                           });
-                          final notificationService = NotificationService();
-                          await notificationService.sendTaskNotification(
-                            userId: widget.userId,
-                            title: 'New Engagement has been set by Admin',
-                            body: '$val engagement has been assigned to you',
-                            taskId: '',
-                            senderId: FirebaseAuth.instance.currentUser!.uid,
-                            senderType: 'admin',
-                          );
+                          // final notificationService = NotificationService();
+                          // await notificationService.sendTaskNotification(
+                          //   userId: widget.userId,
+                          //   title: 'New Engagement has been set by Admin',
+                          //   body: '$val engagement has been assigned to you',
+                          //   taskId: '',
+                          //   senderId: FirebaseAuth.instance.currentUser!.uid,
+                          //   senderType: 'admin',
+                          // );
                         },
                       ),
                     ),
@@ -261,18 +262,20 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                             'timestamp': Timestamp.now(),
                           };
                           await _updateUser({'notes': FieldValue.arrayUnion([newNote])});
-                          final notificationService = NotificationService();
-                          await notificationService.sendTaskNotification(
-                            userId: widget.userId,
-                            title: 'New Status updated by Admin',
-                            body: '$val',
-                            taskId: '',
-                            senderId: FirebaseAuth.instance.currentUser!.uid,
-                            senderType: 'admin',
-                          );
+                          // final notificationService = NotificationService();
+                          // await notificationService.sendTaskNotification(
+                          //   userId: widget.userId,
+                          //   title: 'New Status updated by Admin',
+                          //   body: '$val',
+                          //   taskId: '',
+                          //   senderId: FirebaseAuth.instance.currentUser!.uid,
+                          //   senderType: 'admin',
+                          // );
                         },
                       ),
                     ),
+                    if(universityName != null && universityName.isNotEmpty)
+                      Expanded(child: _InfoCard(title: 'University Name', child: Text(universityName))),
                   ],
                 ),
 

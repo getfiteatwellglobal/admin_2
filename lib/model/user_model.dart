@@ -14,8 +14,12 @@ class UserModel {
   final double? weight;
   final List<Map<String, dynamic>>? notes;
   final List<Map<String, dynamic>>? colorHistory;
-  final String? address;
+  List<String>? dietaryPreferences;
+  final String? city;
   final String? coins;
+  final String? occupation;
+  String? ethnicity;
+  String? universityName;
 
   UserModel({
     required this.id,
@@ -31,8 +35,12 @@ class UserModel {
     this.weight,
     this.notes,
     this.colorHistory,
-    this.address,
+    this.dietaryPreferences,
+    this.city,
     this.coins,
+    this.occupation,
+    this.ethnicity,
+    this.universityName,
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
@@ -51,8 +59,14 @@ class UserModel {
       weight: (data['weight'] as num?)?.toDouble(),
       notes: (data['notes'] as List?)?.cast<Map<String, dynamic>>(),
       colorHistory: (data['colorHistory'] as List?)?.cast<Map<String, dynamic>>(),
-      address: data['city'],
+      dietaryPreferences: (data['dietaryPreferences'] as List<dynamic>?)
+          ?.map((e) => e.toString())
+          .toList(),
+      city: data['city'],
       coins: data['total_coins'].toString() ?? '0',
+      occupation: data['employmentStatus'] as String?,
+      ethnicity: data['ethnicity'] as String?,
+      universityName: data['universityName'] as String?,
     );
   }
 }

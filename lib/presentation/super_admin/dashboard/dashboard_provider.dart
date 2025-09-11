@@ -59,38 +59,108 @@ class DashboardProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  int calculateAge(String? birthDate){
+    if(birthDate == null || birthDate.isEmpty) return -1;
+
+    try{
+      final parts = birthDate.split('-').map((s) => int.parse(s)).toList();
+      if(parts.length < 3) return -1;
+
+      final dob = DateTime(parts[0], parts[1], parts[2]);
+      final today = DateTime.now();
+      int age = today.year - dob.year;
+      if (today.month < dob.month || (today.month == dob.month && today.day < dob.day)) {
+        age--;
+      }
+      return age;
+    }catch(e){
+      return -1;
+    }
+  }
+
+  String getAgeGroupFromBirthdate(String? birthdate) {
+    final age = calculateAge(birthdate);
+    if (age < 0) return 'Unknown';
+    if (age <= 12) return 'Child (0-12)';
+    if (age <= 17) return 'Teen (13-17)';
+    if (age <= 24) return 'Young Adult (18-24)';
+    if (age <= 34) return 'Adult (25-34)';
+    if (age <= 44) return 'Mid Age (35-44)';
+    if (age <= 54) return 'Senior Adult (45-54)';
+    return 'Older (55+)';
+  }
+
   void filterUsers({
+    String? selectedLocation, // country name (e.g. "India")
     List<String>? selectedRoles,
     List<String>? selectedStatuses,
     List<String>? selectedEngagements,
+    List<String>? selectedOccupations,
+    List<String>? selectedAgeGroups,
+    List<String>? selectedDietaryPreferences,
+    List<String>? selectedCultureFlags,
+    List<String>? selectedUniversities,
   }) {
     filteredUsers = users.where((user) {
-      // Match Role
+      // Role
       final roleMatch = selectedRoles == null || selectedRoles.isEmpty || selectedRoles.contains(user.role);
 
-      // Match Status
+      // Location by country (robust parsing)
+      final locationMatch = (selectedLocation == null || selectedLocation.isEmpty) ||
+          (() {
+            String userCountry = '';
+            if ((user.city ?? '').contains(',')) {
+              // assume last comma-separated token is country (e.g. "City, State, Country")
+              final parts = user.city!.split(',');
+              userCountry = parts.last.trim();
+            } else {
+              userCountry = user.city ?? '';
+            }
+            return userCountry.toLowerCase().contains(selectedLocation!.toLowerCase());
+          }());
+
+      // Status
       String? statusNote;
       if (user.notes != null) {
-        final addNotes = user.notes!
-            .where((n) => n is Map && n.containsKey('action'))
-            .cast<Map<String, dynamic>>()
-            .toList();
-        statusNote = addNotes.firstOrNull?['action'];
+        final addNotes = (user.notes!).where((n) => n is Map && n.containsKey('action')).cast<Map<String, dynamic>>().toList();
+        statusNote = addNotes.isNotEmpty ? addNotes.first['action'] : null;
       }
       final statusMatch = selectedStatuses == null || selectedStatuses.isEmpty || (statusNote != null && selectedStatuses.contains(statusNote));
 
-      // Match Engagement
+      // Engagement
       String? engagementLabel;
       if (user.colorHistory != null) {
-        final historyList = user.colorHistory!
-            .where((c) => c is Map && c.containsKey('label'))
-            .cast<Map<String, dynamic>>()
-            .toList();
-        engagementLabel = historyList.firstOrNull?['label'];
+        final historyList = (user.colorHistory!).where((c) => c is Map && c.containsKey('label')).cast<Map<String, dynamic>>().toList();
+        engagementLabel = historyList.isNotEmpty ? historyList.first['label'] : null;
       }
       final engagementMatch = selectedEngagements == null || selectedEngagements.isEmpty || (engagementLabel != null && selectedEngagements.contains(engagementLabel));
 
-      return roleMatch && statusMatch && engagementMatch;
+      // Occupation
+      final occupationMatch = selectedOccupations == null || selectedOccupations.isEmpty || (user.occupation != null && selectedOccupations.contains(user.occupation));
+
+      // Age Group
+      final userAgeGroup = getAgeGroupFromBirthdate(user.birthdate);
+      final ageGroupMatch = selectedAgeGroups == null || selectedAgeGroups.isEmpty || selectedAgeGroups.contains(userAgeGroup);
+
+      // Dietary (match if user has at least one selected preference)
+      final dietaryMatch = selectedDietaryPreferences == null || selectedDietaryPreferences.isEmpty ||
+          (user.dietaryPreferences != null && user.dietaryPreferences!.any((d) => selectedDietaryPreferences.contains(d)));
+
+      // Ethnicity / culture flag
+      final cultureMatch = selectedCultureFlags == null || selectedCultureFlags.isEmpty || (user.ethnicity != null && selectedCultureFlags.contains(user.ethnicity));
+
+      // University
+      final universityMatch = selectedUniversities == null || selectedUniversities.isEmpty || (user.universityName != null && selectedUniversities.contains(user.universityName));
+      return roleMatch &&
+          statusMatch &&
+          engagementMatch &&
+          locationMatch &&
+          occupationMatch &&
+          ageGroupMatch &&
+          dietaryMatch &&
+          cultureMatch &&
+          universityMatch
+      ;
     }).toList();
 
     notifyListeners();
