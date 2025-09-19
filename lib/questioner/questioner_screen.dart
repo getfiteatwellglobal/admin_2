@@ -195,13 +195,13 @@ class _QuestionerScreenState extends State<QuestionerScreen> {
     switch (provider.currentPage) {
       case 0:
         return PersonalInfoTab();
+      // case 1:
+      //   return MedicalHistoryTab();
       case 1:
-        return MedicalHistoryTab();
-      case 2:
         return LifeStyleTab();
-      case 3:
+      case 2:
         return HealthChallengesTab();
-      case 4:
+      case 3:
         return ReadinessSupportTab();
       default:
         return Container();

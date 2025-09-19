@@ -89,7 +89,9 @@
 import 'package:flutter/material.dart';
 import 'package:gitfit_admin/onboarding/tabs/DietaryPreferences.dart';
 import 'package:gitfit_admin/onboarding/tabs/GenderSelection.dart';
+import 'package:gitfit_admin/onboarding/tabs/Goals.dart';
 import 'package:gitfit_admin/onboarding/tabs/HeightSelection.dart';
+import 'package:gitfit_admin/onboarding/tabs/WeightGoalScreen.dart';
 import 'package:gitfit_admin/onboarding/tabs/WeightSelection.dart';
 import 'package:gitfit_admin/onboarding/tabs/ethinicty_selection.dart';
 import 'package:gitfit_admin/onboarding/tabs/search_city.dart';
@@ -118,8 +120,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       CitySearchScreen(),
       EthnicitySelectionScreen(),
       GenderSelectionScreen(),
-      HeightSelectionScreen(),
-      WeightSelectionScreen(),
+      // HeightSelectionScreen(),
+      // WeightSelectionScreen(),
+      WeightGoalScreen(),
+      GoalsScreen(),
       DietaryPreferencesScreen(),
     ];
 

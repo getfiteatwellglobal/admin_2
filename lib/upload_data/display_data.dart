@@ -1,8 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:gitfit_admin/presentation/super_admin/coupons/restaurant_create_coupon_screen.dart';
+import 'package:gitfit_admin/presentation/super_admin/groups/group_detail_screen.dart';
 import 'package:gitfit_admin/presentation/super_admin/meals_data/add_new_meals.dart';
 import 'package:gitfit_admin/presentation/super_admin/meals_data/meal_list_screen.dart';
 import 'package:intl/intl.dart';
@@ -148,6 +150,196 @@ class _DisplayDataState extends State<DisplayData> {
     if (expanded) return Expanded(child: content);
     if (width != null) return SizedBox(width: width, child: content);
     return Expanded(child: content);
+  }
+
+  Future<void> _handleGroupButtonPressed(BuildContext context, DocumentSnapshot doc) async {
+    final data = doc.data() as Map<String, dynamic>;
+    final excelDocId = doc.id;
+
+    if (data.containsKey('groupId') && (data['groupId'] ?? '').toString().isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Group already exists for this data')),
+      );
+      return;
+    }
+
+    final edited = await showDialog<Map<String, dynamic>?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        final nameCtrl = TextEditingController(text: data['Name']?.toString() ?? '');
+        final descCtrl = TextEditingController(text: data['note']?.toString() ?? '');
+        final latCtrl = TextEditingController(text: (data['Latitude'] ?? data['latitude'])?.toString() ?? '');
+        final lngCtrl = TextEditingController(text: (data['Longitude'] ?? data['longitude'])?.toString() ?? '');
+        final schoolCtrl = TextEditingController(text: data['schoolName']?.toString() ?? '');
+        String selectedCategory = data['category']?.toString() ?? '';
+        String privacy = 'public';
+        if (data['privacy'] != null) privacy = data['privacy'].toString();
+
+        return StatefulBuilder(builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('Create Group - Details'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Group Name
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Group Name'),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Description
+                  TextField(
+                    controller: descCtrl,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Category (free text - you can replace with Dropdown if you have categories list)
+                  TextField(
+                    readOnly: true,
+                    controller: TextEditingController(text: selectedCategory, ),
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    onChanged: (v) => setState(() => selectedCategory = v),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Latitude & Longitude
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: latCtrl,
+                          keyboardType: TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'Latitude'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: lngCtrl,
+                          keyboardType: TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'Longitude'),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // School name shown only if category == 'School'
+                  if (selectedCategory.toLowerCase() == 'school' ||
+                      selectedCategory.toLowerCase() == 'schools')
+                    TextField(
+                      controller: schoolCtrl,
+                      decoration: const InputDecoration(labelText: 'School Name'),
+                    ),
+
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop(null); // cancelled
+                },
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  // Validate at least name
+                  if (nameCtrl.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(content: Text('Please enter a group name')),
+                    );
+                    return;
+                  }
+
+                  // Build map of edited values and return it
+                  Navigator.of(ctx).pop(<String, dynamic>{
+                    'groupName': nameCtrl.text.trim(),
+                    'description': descCtrl.text.trim(),
+                    'category': selectedCategory.trim(),
+                    'privacy': privacy,
+                    'groupImage': data['groupImage'] ?? data['ImageUrl'] ?? '',
+                    'latitude': latCtrl.text.trim().isEmpty ? null : double.tryParse(latCtrl.text.trim()),
+                    'longitude': lngCtrl.text.trim().isEmpty ? null : double.tryParse(lngCtrl.text.trim()),
+                    'schoolName': schoolCtrl.text.trim(),
+                  });
+                },
+                child: const Text('Create'),
+              ),
+            ],
+          );
+        });
+      },
+    );
+    if (edited == null) return;
+
+    // Proceed to create group with edited data
+    final scaffold = ScaffoldMessenger.of(context);
+    try {
+      scaffold.showSnackBar(const SnackBar(content: Text('Creating group...')));
+
+      final currentUser = FirebaseAuth.instance.currentUser;
+      final adminId = currentUser?.uid ?? 'admin_unknown';
+
+      final groupData = <String, dynamic>{
+        'groupName': edited['groupName'] ?? (data['Name'] ?? 'Unnamed Group'),
+        'description': edited['description'] ?? (data['note'] ?? ''),
+        'category': edited['category'] ?? (data['category'] ?? ''),
+        'groupImage': edited['groupImage'] ?? data['groupImage'] ?? data['ImageUrl'] ?? '',
+        'createdAt': FieldValue.serverTimestamp(),
+        'privacy': edited['privacy'] ?? 'public',
+        'adminId': adminId,
+        'latitude': edited['latitude'] ?? (data['Latitude'] ?? data['latitude']),
+        'longitude': edited['longitude'] ?? (data['Longitude'] ?? data['longitude']),
+        'memberCount': 1,
+        'venueId': excelDocId,
+        'venueSnapshot': {
+          'name': data['Name'] ?? '',
+          'email': data['Email'] ?? '',
+          'phone': data['Phone'] ?? '',
+        },
+        // include schoolName when applicable
+        if ((edited['category'] ?? '').toString().toLowerCase() == 'school')
+          'schoolName': edited['schoolName'] ?? data['schoolName'] ?? '',
+      };
+
+      final groupRef = await FirebaseFirestore.instance.collection('groups').add(groupData);
+
+      await groupRef.update({'id': groupRef.id});
+
+      await FirebaseFirestore.instance.collection('excel_data').doc(excelDocId).update({
+        'groupId': groupRef.id,
+        'groupCreatedAt': FieldValue.serverTimestamp(),
+      });
+
+      await FirebaseFirestore.instance
+          .collection('groups')
+          .doc(groupRef.id)
+          .collection('joinedUsers')
+          .doc(adminId)
+          .set({
+        'userName': currentUser?.displayName ?? 'Admin',
+        'email': currentUser?.email ?? '',
+        'joinedAt': FieldValue.serverTimestamp(),
+        'userId': adminId,
+        'role': 'admin',
+        'groupId': groupRef.id,
+      });
+
+      scaffold.showSnackBar(const SnackBar(content: Text('Group created successfully')));
+
+    } catch (e, st) {
+      debugPrint('Error creating group from excel_data: $e\n$st');
+      scaffold.showSnackBar(SnackBar(content: Text('Failed to create group: ${e.toString()}')));
+    }
   }
 
   @override
@@ -372,6 +564,8 @@ class _DisplayDataState extends State<DisplayData> {
                                             expanded: true, align: TextAlign.center),
                                         _headerCell('Meals', expanded: true, align: TextAlign.center),
                                         _headerCell('Coupons',
+                                            expanded: true, align: TextAlign.center),
+                                        _headerCell('Groups',
                                             expanded: true, align: TextAlign.center),
                                       ],
                                     ),
@@ -631,6 +825,21 @@ class _DisplayDataState extends State<DisplayData> {
                                                                   ? Colors.black
                                                                   : Colors
                                                                   .transparent,
+                                                            ),
+                                                          ),
+                                                          expanded: true,
+                                                          align:
+                                                          TextAlign.center,
+                                                        ),
+
+                                                        // Group
+                                                        _bodyCell(
+                                                          Center(
+                                                            child: IconButton(
+                                                              onPressed: (){
+                                                                _handleGroupButtonPressed(context, doc);
+                                                              },
+                                                              icon: const Icon(Icons.groups),color:  Colors.black,
                                                             ),
                                                           ),
                                                           expanded: true,

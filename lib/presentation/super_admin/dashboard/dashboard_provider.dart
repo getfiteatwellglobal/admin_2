@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +19,7 @@ class DashboardProvider with ChangeNotifier {
   List<UserModel> users = [];
   List<UserModel> filteredUsers = [];
   UserModel? currentUser;
+  List<String> universityList = [];
 
   DashboardProvider({required this.screens});
 
@@ -59,21 +63,97 @@ class DashboardProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  int calculateAge(String? birthDate){
-    if(birthDate == null || birthDate.isEmpty) return -1;
+  List<String> occupationList = [
+    'Airline',
+    'Banker',
+    'Community Organizer',
+    'Cook',
+    'Construction/engineering worker',
+    'Dietitian / Nutritionist',
+    'Elected Official',
+    'FireFighter',
+    'Government Official',
+    'Healthcare Worker',
+    'Human Resources',
+    'Hospitality',
+    'Nonprofit Leader',
+    'Police Officer',
+    'Post Office',
+    'Professor / Educator',
+    'Resident Building Manager',
+    'Retail',
+    'Retiree / Senior Citizen',
+    'Student',
+    'Self Employed',
+    'Social Worker',
+    'Stock Broker',
+    'Teacher',
+    'Transportation',
+    'Veteran',
+  ];
 
-    try{
+  List<String> ageGroupList = [
+    'Child (0-12)',
+    'Teen (13-17)',
+    'Young Adult (18-24)',
+    'Adult (25-34)',
+    'Mid Age (35-44)',
+    'Senior Adult (45-54)',
+    'Older (55+)'
+  ];
+
+  List<String> dieatryList = [
+    'High-Protein',
+    'Diabetic-Friendly',
+    'Vegan',
+    'Vegetarian',
+    'Keto',
+    'Gluten-Free'
+  ];
+
+  List<String> cultureList = [
+    "Asian or Asian British",
+    "Black, Black British, Caribbean or African",
+    "Hispanic",
+    "White",
+    "Mixed or multiple ethnic groups",
+    "Other ethnic group",
+  ];
+
+  List<String> statusList = [
+    "View Profile",
+    "Send Follow-Up Email",
+    "Schedule Zoom Invite",
+    "Update Stage (Lead, Engaged, Billing)",
+    "Add Note",
+    "Mark as Billing Ready"
+  ];
+
+  List<String> engagementList = [
+    "Rockstar",
+    "Needs follow-up to next stage",
+    "Not started",
+    "Onboarding",
+    "No engagement",
+    "Completed"
+  ];
+
+  int calculateAge(String? birthDate) {
+    if (birthDate == null || birthDate.isEmpty) return -1;
+
+    try {
       final parts = birthDate.split('-').map((s) => int.parse(s)).toList();
-      if(parts.length < 3) return -1;
+      if (parts.length < 3) return -1;
 
       final dob = DateTime(parts[0], parts[1], parts[2]);
       final today = DateTime.now();
       int age = today.year - dob.year;
-      if (today.month < dob.month || (today.month == dob.month && today.day < dob.day)) {
+      if (today.month < dob.month ||
+          (today.month == dob.month && today.day < dob.day)) {
         age--;
       }
       return age;
-    }catch(e){
+    } catch (e) {
       return -1;
     }
   }
@@ -90,6 +170,27 @@ class DashboardProvider with ChangeNotifier {
     return 'Older (55+)';
   }
 
+  Future<void> loadUniversitiesFromUsers() async {
+    try {
+      final snapshot = await FirebaseFirestore.instance.collection('users').get();
+
+      final Set<String> universities = {};
+
+      for (var doc in snapshot.docs) {
+        final data = doc.data();
+        final name = data['universityName'];
+        if (name != null && name.toString().trim().isNotEmpty) {
+          universities.add(name.toString().trim());
+        }
+      }
+
+      universityList = universities.toList()..sort();
+      notifyListeners();
+    } catch (e) {
+      print("Error loading universities from users: $e");
+    }
+  }
+
   void filterUsers({
     String? selectedLocation, // country name (e.g. "India")
     List<String>? selectedRoles,
@@ -103,54 +204,85 @@ class DashboardProvider with ChangeNotifier {
   }) {
     filteredUsers = users.where((user) {
       // Role
-      final roleMatch = selectedRoles == null || selectedRoles.isEmpty || selectedRoles.contains(user.role);
+      final roleMatch = selectedRoles == null ||
+          selectedRoles.isEmpty ||
+          selectedRoles.contains(user.role);
 
       // Location by country (robust parsing)
-      final locationMatch = (selectedLocation == null || selectedLocation.isEmpty) ||
-          (() {
-            String userCountry = '';
-            if ((user.city ?? '').contains(',')) {
-              // assume last comma-separated token is country (e.g. "City, State, Country")
-              final parts = user.city!.split(',');
-              userCountry = parts.last.trim();
-            } else {
-              userCountry = user.city ?? '';
-            }
-            return userCountry.toLowerCase().contains(selectedLocation!.toLowerCase());
-          }());
+      final locationMatch =
+          (selectedLocation == null || selectedLocation.isEmpty) ||
+              (() {
+                String userCountry = '';
+                if ((user.city ?? '').contains(',')) {
+                  // assume last comma-separated token is country (e.g. "City, State, Country")
+                  final parts = user.city!.split(',');
+                  userCountry = parts.last.trim();
+                } else {
+                  userCountry = user.city ?? '';
+                }
+                return userCountry
+                    .toLowerCase()
+                    .contains(selectedLocation!.toLowerCase());
+              }());
 
       // Status
       String? statusNote;
       if (user.notes != null) {
-        final addNotes = (user.notes!).where((n) => n is Map && n.containsKey('action')).cast<Map<String, dynamic>>().toList();
+        final addNotes = (user.notes!)
+            .where((n) => n is Map && n.containsKey('action'))
+            .cast<Map<String, dynamic>>()
+            .toList();
         statusNote = addNotes.isNotEmpty ? addNotes.first['action'] : null;
       }
-      final statusMatch = selectedStatuses == null || selectedStatuses.isEmpty || (statusNote != null && selectedStatuses.contains(statusNote));
+      final statusMatch = selectedStatuses == null ||
+          selectedStatuses.isEmpty ||
+          (statusNote != null && selectedStatuses.contains(statusNote));
 
       // Engagement
       String? engagementLabel;
       if (user.colorHistory != null) {
-        final historyList = (user.colorHistory!).where((c) => c is Map && c.containsKey('label')).cast<Map<String, dynamic>>().toList();
-        engagementLabel = historyList.isNotEmpty ? historyList.first['label'] : null;
+        final historyList = (user.colorHistory!)
+            .where((c) => c is Map && c.containsKey('label'))
+            .cast<Map<String, dynamic>>()
+            .toList();
+        engagementLabel =
+            historyList.isNotEmpty ? historyList.first['label'] : null;
       }
-      final engagementMatch = selectedEngagements == null || selectedEngagements.isEmpty || (engagementLabel != null && selectedEngagements.contains(engagementLabel));
+      final engagementMatch = selectedEngagements == null ||
+          selectedEngagements.isEmpty ||
+          (engagementLabel != null &&
+              selectedEngagements.contains(engagementLabel));
 
       // Occupation
-      final occupationMatch = selectedOccupations == null || selectedOccupations.isEmpty || (user.occupation != null && selectedOccupations.contains(user.occupation));
+      final occupationMatch = selectedOccupations == null ||
+          selectedOccupations.isEmpty ||
+          (user.occupation != null &&
+              selectedOccupations.contains(user.occupation));
 
       // Age Group
       final userAgeGroup = getAgeGroupFromBirthdate(user.birthdate);
-      final ageGroupMatch = selectedAgeGroups == null || selectedAgeGroups.isEmpty || selectedAgeGroups.contains(userAgeGroup);
+      final ageGroupMatch = selectedAgeGroups == null ||
+          selectedAgeGroups.isEmpty ||
+          selectedAgeGroups.contains(userAgeGroup);
 
       // Dietary (match if user has at least one selected preference)
-      final dietaryMatch = selectedDietaryPreferences == null || selectedDietaryPreferences.isEmpty ||
-          (user.dietaryPreferences != null && user.dietaryPreferences!.any((d) => selectedDietaryPreferences.contains(d)));
+      final dietaryMatch = selectedDietaryPreferences == null ||
+          selectedDietaryPreferences.isEmpty ||
+          (user.dietaryPreferences != null &&
+              user.dietaryPreferences!
+                  .any((d) => selectedDietaryPreferences.contains(d)));
 
       // Ethnicity / culture flag
-      final cultureMatch = selectedCultureFlags == null || selectedCultureFlags.isEmpty || (user.ethnicity != null && selectedCultureFlags.contains(user.ethnicity));
+      final cultureMatch = selectedCultureFlags == null ||
+          selectedCultureFlags.isEmpty ||
+          (user.ethnicity != null &&
+              selectedCultureFlags.contains(user.ethnicity));
 
       // University
-      final universityMatch = selectedUniversities == null || selectedUniversities.isEmpty || (user.universityName != null && selectedUniversities.contains(user.universityName));
+      final universityMatch = selectedUniversities == null ||
+          selectedUniversities.isEmpty ||
+          (user.universityName != null &&
+              selectedUniversities.contains(user.universityName));
       return roleMatch &&
           statusMatch &&
           engagementMatch &&
@@ -159,8 +291,7 @@ class DashboardProvider with ChangeNotifier {
           ageGroupMatch &&
           dietaryMatch &&
           cultureMatch &&
-          universityMatch
-      ;
+          universityMatch;
     }).toList();
 
     notifyListeners();
@@ -215,7 +346,7 @@ class DashboardProvider with ChangeNotifier {
     // }
 
     FirebaseFirestore.instance.collection('users').snapshots().listen(
-          (querySnapshot) {
+      (querySnapshot) {
         users = querySnapshot.docs
             .map((doc) => UserModel.fromFirestore(doc))
             .toList();
@@ -235,4 +366,3 @@ class DashboardProvider with ChangeNotifier {
     notifyListeners();
   }
 }
-

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:gitfit_admin/model/user_model.dart';
 import 'package:gitfit_admin/notification/notification.dart';
 import 'package:gitfit_admin/presentation/super_admin/dashboard/dashboard_provider.dart';
@@ -17,8 +18,14 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart'; // Add shimmer package for loading animation
 
-class UsersScreen extends StatelessWidget {
+class UsersScreen extends StatefulWidget {
   UsersScreen({super.key});
+
+  @override
+  State<UsersScreen> createState() => _UsersScreenState();
+}
+
+class _UsersScreenState extends State<UsersScreen> {
   final List<String> allRoles = [
     "User",
     "Host",
@@ -93,7 +100,11 @@ class UsersScreen extends StatelessWidget {
     final titleCtl = TextEditingController(text: 'Announcement');
     final bodyCtl = TextEditingController();
     final formKey = GlobalKey<FormState>();
-    final presets = ['Maintenance at 2 AM', 'New feature released', 'Weekly reminder'];
+    final presets = [
+      'Maintenance at 2 AM',
+      'New feature released',
+      'Weekly reminder'
+    ];
     bool isSending = false;
     bool sendToTopic = true;
 
@@ -103,8 +114,10 @@ class UsersScreen extends StatelessWidget {
       builder: (ctx) {
         return StatefulBuilder(builder: (ctx, setState) {
           return Dialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Padding(
@@ -113,8 +126,15 @@ class UsersScreen extends StatelessWidget {
                   Row(children: [
                     const Icon(Icons.campaign, size: 22),
                     const SizedBox(width: 10),
-                    const Expanded(child: Text('Send announcement', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                    IconButton(icon: const Icon(Icons.close), onPressed: isSending ? null : () => Navigator.of(ctx).pop(false)),
+                    const Expanded(
+                        child: Text('Send announcement',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w600))),
+                    IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: isSending
+                            ? null
+                            : () => Navigator.of(ctx).pop(false)),
                   ]),
                   const SizedBox(height: 8),
 
@@ -124,16 +144,24 @@ class UsersScreen extends StatelessWidget {
                       TextFormField(
                         controller: titleCtl,
                         maxLength: 80,
-                        decoration: InputDecoration(labelText: 'Title', border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        decoration: InputDecoration(
+                            labelText: 'Title',
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8))),
+                        validator: (v) =>
+                            (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
                         controller: bodyCtl,
                         maxLength: 600,
                         maxLines: 4,
-                        decoration: InputDecoration(labelText: 'Message', border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        decoration: InputDecoration(
+                            labelText: 'Message',
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8))),
+                        validator: (v) =>
+                            (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                     ]),
                   ),
@@ -143,52 +171,100 @@ class UsersScreen extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Wrap(
                       spacing: 8,
-                      children: presets.map((p) => ActionChip(
-                        label: Text(p, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        onPressed: isSending ? null : () => setState(() => bodyCtl.text = p),
-                      )).toList(),
+                      children: presets
+                          .map((p) => ActionChip(
+                                label: Text(p,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                                onPressed: isSending
+                                    ? null
+                                    : () => setState(() => bodyCtl.text = p),
+                              ))
+                          .toList(),
                     ),
                   ),
 
                   const SizedBox(height: 8),
                   // simple preview
-                  Card(color: Colors.grey[50], shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  Card(
+                    color: Colors.grey[50],
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8)),
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: Row(children: [
-                        Container(width: 44, height: 44, decoration: BoxDecoration(color: Colors.blue[50], borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.campaign, color: Colors.blue)),
+                        Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                                color: Colors.blue[50],
+                                borderRadius: BorderRadius.circular(8)),
+                            child:
+                                const Icon(Icons.campaign, color: Colors.blue)),
                         const SizedBox(width: 10),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(titleCtl.text.trim().isEmpty ? 'Announcement' : titleCtl.text.trim(), style: const TextStyle(fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 6),
-                          Text(bodyCtl.text.trim().isEmpty ? 'Message preview...' : bodyCtl.text.trim(), maxLines: 3, overflow: TextOverflow.ellipsis),
-                        ])),
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              Text(
+                                  titleCtl.text.trim().isEmpty
+                                      ? 'Announcement'
+                                      : titleCtl.text.trim(),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              Text(
+                                  bodyCtl.text.trim().isEmpty
+                                      ? 'Message preview...'
+                                      : bodyCtl.text.trim(),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis),
+                            ])),
                       ]),
                     ),
                   ),
 
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: TextButton(onPressed: isSending ? null : () => Navigator.of(ctx).pop(false), child: const Text('Cancel'))),
+                    Expanded(
+                        child: TextButton(
+                            onPressed: isSending
+                                ? null
+                                : () => Navigator.of(ctx).pop(false),
+                            child: const Text('Cancel'))),
                     const SizedBox(width: 8),
                     ElevatedButton(
-                      onPressed: isSending ? null : () async {
-                        if (formKey.currentState?.validate() != true) return;
-                        setState(() => isSending = true);
-                        try {
-                          // adapt signature if yours is different; pass mode if needed
-                          await sendAnnouncementToAllUsers(titleCtl.text.trim(), bodyCtl.text.trim());
-                          setState(() => isSending = false);
-                          Navigator.of(ctx).pop(true);
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Announcement queued.')));
-                        } catch (e) {
-                          setState(() => isSending = false);
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
-                        }
-                      },
+                      onPressed: isSending
+                          ? null
+                          : () async {
+                              if (formKey.currentState?.validate() != true)
+                                return;
+                              setState(() => isSending = true);
+                              try {
+                                // adapt signature if yours is different; pass mode if needed
+                                await sendAnnouncementToAllUsers(
+                                    titleCtl.text.trim(), bodyCtl.text.trim());
+                                setState(() => isSending = false);
+                                Navigator.of(ctx).pop(true);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text('Announcement queued.')));
+                              } catch (e) {
+                                setState(() => isSending = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Failed: $e')));
+                              }
+                            },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        child: isSending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Send'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        child: isSending
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
+                            : const Text('Send'),
                       ),
                     ),
                   ]),
@@ -203,7 +279,7 @@ class UsersScreen extends StatelessWidget {
 
   Future<void> sendAnnouncementToAllUsers(String title, String message) async {
     final usersSnap =
-    await FirebaseFirestore.instance.collection('users').get();
+        await FirebaseFirestore.instance.collection('users').get();
 
     for (final doc in usersSnap.docs) {
       final token = doc.data()['fcmtoken'];
@@ -221,538 +297,366 @@ class UsersScreen extends StatelessWidget {
   }
 
   IconButton filterPopup(BuildContext context, DashboardProvider dashboardProvider) {
-    final occupationOptions = <String>[
-      'Airline',
-      'Banker',
-      'Community Organizer',
-      'Cook',
-      'Construction/engineering worker',
-      'Dietitian / Nutritionist',
-      'Elected Official',
-      'FireFighter',
-      'Government Official',
-      'Healthcare Worker',
-      'Human Resources',
-      'Hospitality',
-      'Nonprofit Leader',
-      'Police Officer',
-      'Post Office',
-      'Professor / Educator',
-      'Resident Building Manager',
-      'Retail',
-      'Retiree / Senior Citizen',
-      'Student',
-      'Self Employed',
-      'Social Worker',
-      'Stock Broker',
-      'Teacher',
-      'Transportation',
-      'Veteran',
-    ];
-
-    final ageGroupOptions = <String>[
-      'Child (0-12)',
-      'Teen (13-17)',
-      'Young Adult (18-24)',
-      'Adult (25-34)',
-      'Mid Age (35-44)',
-      'Senior Adult (45-54)',
-      'Older (55+)'
-    ];
-
-    final dietaryOptions = <String>[
-      'High-Protein',
-      'Diabetic-Friendly',
-      'Vegan',
-      'Vegetarian',
-      'Keto',
-      'Gluten-Free'
-    ];
-    final cultureOptions = <String>[
-      "Asian or Asian British",
-      "Black, Black British, Caribbean or African",
-      "Hispanic",
-      "White",
-      "Mixed or multiple ethnic groups",
-      "Other ethnic group",
-    ];
+    final occupationOptions = dashboardProvider.occupationList;
+    final ageGroupOptions = dashboardProvider.ageGroupList;
+    final dietaryOptions = dashboardProvider.dieatryList;
+    final cultureOptions = dashboardProvider.cultureList;
     final roleOptions = allRoles;
-    final statusOptions = <String>[
-      "View Profile",
-      "Send Follow-Up Email",
-      "Schedule Zoom Invite",
-      "Update Stage (Lead, Engaged, Billing)",
-      "Add Note",
-      "Mark as Billing Ready"
-    ];
-    final engagementOptions = <String>[
-      "Rockstar",
-      "Needs follow-up to next stage",
-      "Not started",
-      "Onboarding",
-      "No engagement",
-      "Completed"
-    ];
-    final List<String> countryOptions = countryList;
+    final statusOptions = dashboardProvider.statusList;
+    final engagementOptions = dashboardProvider.engagementList;
+    const List<String> countryOptions = countryList;
 
     return IconButton(
       icon: const Icon(Icons.filter_alt_outlined, color: Colors.black87),
       onPressed: () async {
+        await dashboardProvider.loadUniversitiesFromUsers();
+        final universityOptions = dashboardProvider.universityList;
+
         await showDialog(
           context: context,
-          builder: (dialogContext) {
-            // dialog-scoped state
-            List<String> selectedRoles = [];
-            List<String> selectedStatuses = [];
-            List<String> selectedEngagements = [];
-            List<String> selectedOccupations = [];
-            List<String> selectedAgeGroups = [];
-            List<String> selectedDietaryPreferencesUI = [];
-            List<String> selectedCultureFlags = [];
-            List<String> selectedSportsUI = [];
-            List<String> selectedActivityLevelsUI = [];
+          builder: (dialogCtx) {
+            // dialog-local state
+            final selectedRoles = <String>[];
+            final selectedStatuses = <String>[];
+            final selectedEngagements = <String>[];
+            final selectedOccupations = <String>[];
+            final selectedAgeGroups = <String>[];
+            final selectedDietary = <String>[];
+            final selectedCulture = <String>[];
+            final selectedUniversities = <String>[]; // NEW
             String? selectedCountry;
-            String occupationSearch = '';
+            var occupationSearch = '';
+            //var universitySearch = '';
 
-            // Anchoring for autocomplete
-            final LayerLink layerLink = LayerLink();
-            final TextEditingController countryController =
-                TextEditingController();
-            final FocusNode countryFocus = FocusNode();
+            // autocomplete helpers
+            final countryLayerLink = LayerLink();
+            final countryController = TextEditingController();
+            final countryFocus = FocusNode();
 
-            return StatefulBuilder(
-              builder: (context, setState) {
-                // Helper for compact ActionChip summary
-                List<Widget> buildSummaryChips() {
-                  final chips = <Widget>[];
-                  void add(String label, VoidCallback onRemove) {
-                    chips.add(Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ActionChip(
-                        backgroundColor: Colors.black87,
-                        label: Text(label,
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 12)),
-                        onPressed: onRemove,
-                      ),
-                    ));
-                  }
+            // University autocomplete helpers (NEW)
+            final uniLayerLink = LayerLink();
+            final universityController = TextEditingController();
+            final universityFocus = FocusNode();
 
-                  if (selectedCountry != null && selectedCountry!.isNotEmpty)
-                    add(
-                        'Country: $selectedCountry',
-                        () => setState(() {
-                              selectedCountry = null;
-                              countryController.clear();
-                            }));
-                  if (selectedRoles.isNotEmpty)
-                    add('Role (${selectedRoles.length})',
-                        () => setState(() => selectedRoles.clear()));
-                  if (selectedStatuses.isNotEmpty)
-                    add('Status (${selectedStatuses.length})',
-                        () => setState(() => selectedStatuses.clear()));
-                  if (selectedEngagements.isNotEmpty)
-                    add('Engagement (${selectedEngagements.length})',
-                        () => setState(() => selectedEngagements.clear()));
-                  if (selectedOccupations.isNotEmpty)
-                    add('Occupation (${selectedOccupations.length})',
-                        () => setState(() => selectedOccupations.clear()));
-                  if (selectedAgeGroups.isNotEmpty)
-                    add('Age (${selectedAgeGroups.length})',
-                        () => setState(() => selectedAgeGroups.clear()));
-                  if (selectedDietaryPreferencesUI.isNotEmpty)
-                    add(
-                        'Diet (${selectedDietaryPreferencesUI.length})',
-                        () => setState(
-                            () => selectedDietaryPreferencesUI.clear()));
-                  if (selectedCultureFlags.isNotEmpty)
-                    add('Ethnicity (${selectedCultureFlags.length})',
-                        () => setState(() => selectedCultureFlags.clear()));
-                  if (selectedSportsUI.isNotEmpty)
-                    add('Sports (${selectedSportsUI.length})',
-                        () => setState(() => selectedSportsUI.clear()));
-                  if (selectedActivityLevelsUI.isNotEmpty)
-                    add('Activity (${selectedActivityLevelsUI.length})',
-                        () => setState(() => selectedActivityLevelsUI.clear()));
+            List<Widget> summaryChips(void Function(void Function()) setState) {
+              final chips = <Widget>[];
+              void add(String label, VoidCallback onRemove) => chips.add(Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ActionChip(
+                  backgroundColor: Colors.black87,
+                  label: Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  onPressed: onRemove,
+                ),
+              ));
 
-                  if (chips.isEmpty) {
-                    return [
-                      const Text("No filters selected",
-                          style: TextStyle(color: Colors.grey))
-                    ];
-                  }
-                  return chips;
-                }
+              if (selectedCountry?.isNotEmpty ?? false) {
+                add('Country: $selectedCountry', () => setState(() {
+                  selectedCountry = null;
+                  countryController.clear();
+                }));
+              }
+              if (selectedRoles.isNotEmpty) add('Role (${selectedRoles.length})', () => setState(selectedRoles.clear));
+              if (selectedStatuses.isNotEmpty) add('Status (${selectedStatuses.length})', () => setState(selectedStatuses.clear));
+              if (selectedEngagements.isNotEmpty) add('Engagement (${selectedEngagements.length})', () => setState(selectedEngagements.clear));
+              if (selectedOccupations.isNotEmpty) add('Occupation (${selectedOccupations.length})', () => setState(selectedOccupations.clear));
+              if (selectedAgeGroups.isNotEmpty) add('Age (${selectedAgeGroups.length})', () => setState(selectedAgeGroups.clear));
+              if (selectedDietary.isNotEmpty) add('Diet (${selectedDietary.length})', () => setState(selectedDietary.clear));
+              if (selectedCulture.isNotEmpty) add('Ethnicity (${selectedCulture.length})', () => setState(selectedCulture.clear));
+              if (selectedUniversities.isNotEmpty) add('University (${selectedUniversities.length})', () => setState(selectedUniversities.clear));
 
-                // small reusable builder for chip lists
-                Widget chipGroup(
-                    List<String> options, List<String> selectedList) {
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: options.map((opt) {
-                      final sel = selectedList.contains(opt);
-                      return FilterChip(
-                        label: Text(opt,
-                            style: TextStyle(
-                                color: sel ? Colors.white : Colors.black87)),
-                        selected: sel,
-                        backgroundColor: Colors.grey[100],
-                        selectedColor: Colors.black87,
-                        side: const BorderSide(color: Colors.transparent),
-                        onSelected: (val) => setState(() => val
-                            ? selectedList.add(opt)
-                            : selectedList.remove(opt)),
-                      );
-                    }).toList(),
+              return chips.isEmpty ? [const Text('No filters selected', style: TextStyle(color: Colors.grey))] : chips;
+            }
+
+            return StatefulBuilder(builder: (ctx, setState) {
+              // chipGroup must be inside this builder so it can call setState
+              Widget chipGroup(List<String> options, List<String> sel) => Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: options.map((o) {
+                  final isSel = sel.contains(o);
+                  return FilterChip(
+                    label: Text(o),
+                    labelStyle: TextStyle(
+                      color: isSel ? Colors.white : Colors.black87,
+                      fontWeight: isSel ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                    avatar: isSel ? const Icon(Icons.check, size: 18, color: Colors.white) : null,
+                    selected: isSel,
+                    backgroundColor: Colors.grey[100],
+                    selectedColor: Colors.black87,
+                    side: const BorderSide(color: Colors.transparent),
+                    onSelected: (v) => setState(() {
+                      if (v) {
+                        if (!sel.contains(o)) sel.add(o);
+                      } else {
+                        sel.remove(o);
+                      }
+                    }),
                   );
-                }
+                }).toList(),
+              );
 
-                final filteredOccupations = occupationOptions
-                    .where((o) => o
-                        .toLowerCase()
-                        .contains(occupationSearch.toLowerCase()))
-                    .toList();
+              final filteredOccupations = occupationOptions.where((o) => o.toLowerCase().contains(occupationSearch.toLowerCase())).toList();
+              // For universities we'll compute matches from controller text (overlay)
+              final screenW = MediaQuery.of(ctx).size.width;
+              final dialogW = screenW > 1000 ? 720.0 : screenW * 0.92;
 
-                // Choose a dialog width that works well on desktop and mobile
-                final double screenW = MediaQuery.of(context).size.width;
-                final double dialogWidth =
-                    screenW > 1000 ? 720 : (screenW * 0.92);
+              return Dialog(
+                backgroundColor: Colors.white,
+                insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: dialogW, maxHeight: MediaQuery.of(ctx).size.height * 0.9),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Row(children: [
+                        Icon(Icons.filter_alt_outlined, color: Colors.black87),
+                        SizedBox(width: 8),
+                        Text('Filter Users', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black87)),
+                      ]),
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: summaryChips(setState))),
+                      const SizedBox(height: 12),
 
-                return Dialog(
-                  backgroundColor: Colors.white,
-                  insetPadding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: dialogWidth),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Title
-                          Row(
-                            children: const [
-                              Icon(Icons.filter_alt_outlined,
-                                  color: Colors.black87),
-                              SizedBox(width: 8),
-                              Text("Filter Users",
-                                  style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.black87)),
-                            ],
+                      // Country autocomplete
+                      const Text('Filter by Country', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+                      const SizedBox(height: 6),
+                      CompositedTransformTarget(
+                        link: countryLayerLink,
+                        child: TextField(
+                          controller: countryController,
+                          focusNode: countryFocus,
+                          decoration: InputDecoration(
+                            hintText: 'Type country name',
+                            hintStyle: TextStyle(color: Colors.grey[600]),
+                            filled: true,
+                            fillColor: Colors.grey[50],
+                            contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey[300]!)),
+                            suffixIcon: selectedCountry != null
+                                ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () => setState(() {
+                                selectedCountry = null;
+                                countryController.clear();
+                              }),
+                            )
+                                : const Icon(Icons.search),
                           ),
-                          const SizedBox(height: 8),
-
-                          // Summary row
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(children: buildSummaryChips()),
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Country autocomplete with anchored dropdown
-                          const Text("Filter by Country",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87)),
-                          const SizedBox(height: 6),
-                          // anchor target
-                          CompositedTransformTarget(
-                            link: layerLink,
-                            child: TextField(
-                              controller: countryController,
-                              focusNode: countryFocus,
-                              decoration: InputDecoration(
-                                hintText: 'Type country name',
-                                hintStyle: TextStyle(color: Colors.grey[600]),
-                                filled: true,
-                                fillColor: Colors.grey[50],
-                                contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 12, horizontal: 12),
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                    borderSide:
-                                        BorderSide(color: Colors.grey[300]!)),
-                                suffixIcon: selectedCountry != null
-                                    ? IconButton(
-                                        icon: const Icon(Icons.clear),
-                                        onPressed: () {
-                                          setState(() {
-                                            selectedCountry = null;
-                                            countryController.clear();
-                                          });
-                                        })
-                                    : const Icon(Icons.search),
-                              ),
-                              onChanged: (text) {
-                                // open overlay by requesting focus
-                                setState(() {});
-                              },
-                              onTap: () => setState(() {}),
-                            ),
-                          ),
-
-                          // The anchored overlay - build and show suggestions only when input has focus or has text
-                          // We use the overlay of the dialog (safe)
-                          Builder(builder: (overlayCtx) {
-                            final input = countryController.text.trim();
-                            final matches = input.isEmpty
-                                ? const <String>[]
-                                : countryOptions
-                                    .where((c) => c
-                                        .toLowerCase()
-                                        .contains(input.toLowerCase()))
-                                    .toList();
-
-                            if (!countryFocus.hasFocus || matches.isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-
-                            // Build the positioned dropdown anchored to the field
-                            return CompositedTransformFollower(
-                              link: layerLink,
-                              showWhenUnlinked: false,
-                              offset: const Offset(0, 48),
-                              child: Material(
-                                elevation: 6,
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(6),
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight: 220,
-                                    minWidth: dialogWidth - 48,
-                                    maxWidth: dialogWidth - 48,
-                                  ),
-                                  child: ListView.builder(
-                                    padding: EdgeInsets.zero,
-                                    shrinkWrap: true,
-                                    itemCount: matches.length,
-                                    itemBuilder: (c, i) {
-                                      final val = matches[i];
-                                      return InkWell(
-                                        onTap: () {
-                                          setState(() {
-                                            selectedCountry = val;
-                                            countryController.text = val;
-                                            countryFocus.unfocus();
-                                          });
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 12),
-                                          child: Text(val,
-                                              style: const TextStyle(
-                                                  color: Colors.black87)),
-                                        ),
-                                      );
-                                    },
-                                  ),
+                          onChanged: (_) => setState(() {}),
+                          onTap: () => setState(() {}),
+                        ),
+                      ),
+                      // country overlay suggestions
+                      Builder(builder: (overlayCtx) {
+                        final input = countryController.text.trim();
+                        final matches = input.isEmpty ? const <String>[] : countryOptions.where((c) => c.toLowerCase().contains(input.toLowerCase())).toList();
+                        if (!countryFocus.hasFocus || matches.isEmpty) return const SizedBox.shrink();
+                        return CompositedTransformFollower(
+                          link: countryLayerLink,
+                          offset: const Offset(0, 48),
+                          showWhenUnlinked: false,
+                          child: Material(
+                            elevation: 6,
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(6),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxHeight: 220, minWidth: dialogW - 48, maxWidth: dialogW - 48),
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                shrinkWrap: true,
+                                itemCount: matches.length,
+                                itemBuilder: (_, i) => InkWell(
+                                  onTap: () => setState(() {
+                                    selectedCountry = matches[i];
+                                    countryController.text = matches[i];
+                                    countryFocus.unfocus();
+                                  }),
+                                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), child: Text(matches[i], style: const TextStyle(color: Colors.black87))),
                                 ),
                               ),
-                            );
-                          }),
-
-                          const SizedBox(height: 12),
-
-                          // The filter sections (collapsible)
-                          Expanded(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Role
-                                  ExpansionTile(
-                                    title: const Text("Role",
-                                        style:
-                                            TextStyle(color: Colors.black87)),
-                                    initiallyExpanded: true,
-                                    children: [
-                                      Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              12, 6, 12, 12),
-                                          child: chipGroup(
-                                              roleOptions, selectedRoles))
-                                    ],
-                                  ),
-
-                                  // Status
-                                  ExpansionTile(
-                                    title: const Text("Status",
-                                        style:
-                                            TextStyle(color: Colors.black87)),
-                                    children: [
-                                      Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              12, 6, 12, 12),
-                                          child: chipGroup(
-                                              statusOptions, selectedStatuses))
-                                    ],
-                                  ),
-
-                                  // Engagement
-                                  ExpansionTile(
-                                    title: const Text("Engagement",
-                                        style:
-                                            TextStyle(color: Colors.black87)),
-                                    children: [
-                                      Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              12, 6, 12, 12),
-                                          child: chipGroup(engagementOptions,
-                                              selectedEngagements))
-                                    ],
-                                  ),
-
-                                  // Occupation with search
-                                  ExpansionTile(
-                                    title: const Text("Occupation",
-                                        style:
-                                            TextStyle(color: Colors.black87)),
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12.0),
-                                        child: TextField(
-                                          decoration: InputDecoration(
-                                            hintText: 'Search occupations...',
-                                            isDense: true,
-                                            filled: true,
-                                            fillColor: Colors.grey[50],
-                                            border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                                borderSide: BorderSide(
-                                                    color: Colors.grey[300]!)),
-                                            suffixIcon:
-                                                const Icon(Icons.search),
-                                          ),
-                                          onChanged: (v) => setState(
-                                              () => occupationSearch = v),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Padding(
-                                          padding: const EdgeInsets.only(
-                                              left: 12, right: 12, bottom: 12),
-                                          child: chipGroup(filteredOccupations,
-                                              selectedOccupations)),
-                                    ],
-                                  ),
-
-                                  // Age group
-                                  ExpansionTile(
-                                    title: const Text("Age Group",
-                                        style:
-                                            TextStyle(color: Colors.black87)),
-                                    children: [
-                                      Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              12, 6, 12, 12),
-                                          child: chipGroup(ageGroupOptions,
-                                              selectedAgeGroups))
-                                    ],
-                                  ),
-
-                                  // Dietary
-                                  ExpansionTile(
-                                    title: const Text("Dietary preferences",
-                                        style:
-                                            TextStyle(color: Colors.black87)),
-                                    children: [
-                                      Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              12, 6, 12, 12),
-                                          child: chipGroup(dietaryOptions,
-                                              selectedDietaryPreferencesUI))
-                                    ],
-                                  ),
-
-                                  // Ethnicity
-                                  ExpansionTile(
-                                    title: const Text("Ethnicity",
-                                        style:
-                                            TextStyle(color: Colors.black87)),
-                                    children: [
-                                      Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              12, 6, 12, 12),
-                                          child: chipGroup(cultureOptions,
-                                              selectedCultureFlags))
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 6),
-                                ],
-                              ),
                             ),
                           ),
+                        );
+                      }),
+                      const SizedBox(height: 12),
 
-                          // Actions
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton(
-                                onPressed: () {
-                                  setState(() {
-                                    selectedRoles.clear();
-                                    selectedStatuses.clear();
-                                    selectedEngagements.clear();
-                                    selectedOccupations.clear();
-                                    selectedAgeGroups.clear();
-                                    selectedDietaryPreferencesUI.clear();
-                                    selectedCultureFlags.clear();
-                                    selectedCountry = null;
-                                    occupationSearch = '';
-                                    countryController.clear();
-                                  });
-                                  dashboardProvider.clearFilter();
-                                  Navigator.of(context).pop();
-                                },
-                                child: Text('Clear All',
-                                    style: TextStyle(color: Colors.grey[800])),
+                      // Filters list
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            ExpansionTile(title: const Text('Role', style: TextStyle(color: Colors.black87)), initiallyExpanded: true, children: [
+                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(roleOptions, selectedRoles))
+                            ]),
+                            ExpansionTile(title: const Text('Status', style: TextStyle(color: Colors.black87)), children: [
+                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(statusOptions, selectedStatuses))
+                            ]),
+                            ExpansionTile(title: const Text('Engagement', style: TextStyle(color: Colors.black87)), children: [
+                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(engagementOptions, selectedEngagements))
+                            ]),
+                            ExpansionTile(title: const Text('Occupation', style: TextStyle(color: Colors.black87)), children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                                child: TextField(
+                                  decoration: InputDecoration(
+                                    hintText: 'Search occupations...',
+                                    isDense: true,
+                                    filled: true,
+                                    fillColor: Colors.grey[50],
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey[300]!)),
+                                    suffixIcon: const Icon(Icons.search),
+                                  ),
+                                  onChanged: (v) => setState(() => occupationSearch = v),
+                                ),
                               ),
-                              const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () => Navigator.of(context).pop(),
-                                child: Text('Cancel',
-                                    style: TextStyle(color: Colors.grey[800])),
-                              ),
-                              const SizedBox(width: 8),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.black87),
-                                onPressed: () {
-                                  dashboardProvider.filterUsers(
-                                    selectedLocation: selectedCountry,
-                                    selectedRoles: selectedRoles,
-                                    selectedStatuses: selectedStatuses,
-                                    selectedEngagements: selectedEngagements,
-                                    selectedOccupations: selectedOccupations,
-                                    selectedAgeGroups: selectedAgeGroups,
-                                    selectedDietaryPreferences:
-                                        selectedDietaryPreferencesUI,
-                                    selectedCultureFlags: selectedCultureFlags,
+                              const SizedBox(height: 8),
+                              Padding(padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12), child: chipGroup(filteredOccupations, selectedOccupations)),
+                            ]),
+                            ExpansionTile(title: const Text('Age Group', style: TextStyle(color: Colors.black87)), children: [
+                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(ageGroupOptions, selectedAgeGroups))
+                            ]),
+                            ExpansionTile(title: const Text('Dietary preferences', style: TextStyle(color: Colors.black87)), children: [
+                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(dietaryOptions, selectedDietary))
+                            ]),
+                            ExpansionTile(title: const Text('Ethnicity', style: TextStyle(color: Colors.black87)), children: [
+                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(cultureOptions, selectedCulture))
+                            ]),
+
+                            // University tile (REPLACED: behaves like Country autocomplete + multi-select)
+                            ExpansionTile(
+                              title: const Text('University', style: TextStyle(color: Colors.black87)),
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                                  child: CompositedTransformTarget(
+                                    link: uniLayerLink,
+                                    child: TextField(
+                                      controller: universityController,
+                                      focusNode: universityFocus,
+                                      decoration: InputDecoration(
+                                        hintText: 'Search universities...',
+                                        isDense: true,
+                                        filled: true,
+                                        fillColor: Colors.grey[50],
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey[300]!)),
+                                        suffixIcon: universityController.text.isNotEmpty
+                                            ? IconButton(
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: () => setState(() {
+                                            universityController.clear();
+                                          }),
+                                        )
+                                            : const Icon(Icons.search),
+                                      ),
+                                      onChanged: (_) => setState(() {}),
+                                      onTap: () => setState(() {}),
+                                    ),
+                                  ),
+                                ),
+                                // university overlay suggestions (NEW)
+                                Builder(builder: (overlayCtx) {
+                                  final input = universityController.text.trim();
+                                  final matches = input.isEmpty
+                                      ? const <String>[]
+                                      : universityOptions.where((u) => u.toLowerCase().contains(input.toLowerCase())).toList();
+                                  if (!universityFocus.hasFocus || matches.isEmpty) return const SizedBox.shrink();
+                                  return CompositedTransformFollower(
+                                    link: uniLayerLink,
+                                    offset: const Offset(0, 48),
+                                    showWhenUnlinked: false,
+                                    child: Material(
+                                      elevation: 6,
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(maxHeight: 220, minWidth: dialogW - 48, maxWidth: dialogW - 48),
+                                        child: ListView.builder(
+                                          padding: EdgeInsets.zero,
+                                          shrinkWrap: true,
+                                          itemCount: matches.length,
+                                          itemBuilder: (_, i) => InkWell(
+                                            onTap: () => setState(() {
+                                              final picked = matches[i];
+                                              // add if not already added (multi-select)
+                                              if (!selectedUniversities.contains(picked)) selectedUniversities.add(picked);
+                                              universityController.clear();
+                                              universityFocus.unfocus();
+                                            }),
+                                            child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), child: Text(matches[i], style: const TextStyle(color: Colors.black87))),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   );
-                                  Navigator.of(context).pop();
-                                },
-                                child: const Text('Apply Filter',
-                                    style: TextStyle(color: Colors.white)),
-                              ),
-                            ],
-                          ),
-                        ],
+                                }),
+                                const SizedBox(height: 8),
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
+                                  child: chipGroup(universityOptions, selectedUniversities),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 6),
+                          ]),
+                        ),
                       ),
-                    ),
+
+                      // Actions
+                      const SizedBox(height: 8),
+                      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              selectedRoles.clear();
+                              selectedStatuses.clear();
+                              selectedEngagements.clear();
+                              selectedOccupations.clear();
+                              selectedAgeGroups.clear();
+                              selectedDietary.clear();
+                              selectedCulture.clear();
+                              selectedUniversities.clear();
+                              selectedCountry = null;
+                              occupationSearch = '';
+                              universityController.clear();
+                              countryController.clear();
+                              // unfocus to hide overlays
+                              countryFocus.unfocus();
+                              universityFocus.unfocus();
+                            });
+                            dashboardProvider.clearFilter();
+                            Navigator.of(ctx).pop();
+                          },
+                          child: Text('Clear All', style: TextStyle(color: Colors.grey[800])),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text('Cancel', style: TextStyle(color: Colors.grey[800]))),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.black87),
+                          onPressed: () {
+                            dashboardProvider.filterUsers(
+                              selectedLocation: selectedCountry,
+                              selectedRoles: selectedRoles,
+                              selectedStatuses: selectedStatuses,
+                              selectedEngagements: selectedEngagements,
+                              selectedOccupations: selectedOccupations,
+                              selectedAgeGroups: selectedAgeGroups,
+                              selectedDietaryPreferences: selectedDietary,
+                              selectedCultureFlags: selectedCulture,
+                              selectedUniversities: selectedUniversities,
+                            );
+                            Navigator.of(ctx).pop();
+                          },
+                          child: const Text('Apply Filter', style: TextStyle(color: Colors.white)),
+                        ),
+                      ]),
+                    ]),
                   ),
-                );
-              },
-            );
+                ),
+              );
+            });
           },
         );
       },
@@ -821,6 +725,7 @@ class UsersScreen extends StatelessWidget {
           final formats = [
             'dd-MM-yyyy',
             'MM-dd-yyyy',
+            'yyyy-MM-dd',
             'dd/MM/yyyy',
             'MM/dd/yyyy',
             'yyyy/MM/dd',
@@ -854,8 +759,7 @@ class UsersScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildUserList(
-      DashboardProvider dashboardProvider, BuildContext context) {
+  Widget _buildUserList(DashboardProvider dashboardProvider, BuildContext context) {
     double tableWidth = MediaQuery.of(context).size.width < 1024
         ? MediaQuery.of(context).size.width
         : MediaQuery.of(context).size.width * 0.75;
@@ -1094,7 +998,7 @@ class UsersScreen extends StatelessWidget {
                                 bodyCell(
                                     Row(
                                       children: [
-                                        Text(user.birthdate ?? '-'),
+                                        Text(formatBirthdate(user.birthdate)),
                                         if (isBirthday)
                                           IconButton(
                                             tooltip: 'Send birthday wish',
@@ -1209,6 +1113,50 @@ class UsersScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String formatBirthdate(dynamic birthdate) {
+    if (birthdate == null) return '-';
+
+    DateTime? date;
+
+    try {
+      if (birthdate is DateTime) {
+        date = birthdate;
+      } else if (birthdate is String) {
+        final str = birthdate.trim();
+
+        // Try ISO first
+        try {
+          date = DateTime.parse(str);
+        } catch (_) {
+          // Fallback formats (same as in _isBirthdayToday)
+          final formats = [
+            'dd-MM-yyyy',
+            'MM-dd-yyyy',
+            'yyyy-MM-dd',
+            'dd/MM/yyyy',
+            'MM/dd/yyyy',
+            'yyyy/MM/dd',
+            'yyyy-MM-dd HH:mm:ss',
+          ];
+
+          for (final f in formats) {
+            try {
+              date = DateFormat(f).parseStrict(str);
+              if (date != null) break;
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {
+      return '-';
+    }
+
+    if (date == null) return '-';
+
+    // Final display format → Month/Day/Year
+    return DateFormat('MM/dd/yyyy').format(date);
   }
 
   Future<void> _showBirthdayWishDialog(

@@ -185,6 +185,7 @@ class OnboardingProvider extends ChangeNotifier {
   // Multi-selection preferences
   final List<String> selectedDietaryPreferences = [];
   final List<String> selectedPreferences = [];
+  final List<String> selectedGoals = [];
 
   // Navigation state
   int currentPage = 0;
@@ -192,6 +193,7 @@ class OnboardingProvider extends ChangeNotifier {
 
   // Height state
   bool isCmSelected = true;
+  // bool toggleGoal = false;
   double selectedHeightCm = 170; // Default height in cm
   double selectedHeightFt = 5.7; // Default height in ft
 
@@ -200,9 +202,44 @@ class OnboardingProvider extends ChangeNotifier {
   double selectedWeightKg = 70; // Default weight in kg
   double selectedWeightLbs = 154; // Default weight in lbs
 
+  // inside OnboardingProvider
+
+  String? weightChangeChoice; // Yes / No
+  String? weightChangeType; // Gain / Lose
+  double weightChangeAmount = 5.0;
+
   // =======================
   //    Selection Methods
   // =======================
+
+  void setWeightChangeChoice(String choice) {
+    weightChangeChoice = choice;
+    // reset if "No"
+    if (choice == "No") {
+      weightChangeType = null;
+      weightChangeAmount = 0;
+    }
+    notifyListeners();
+  }
+
+  void setWeightChangeType(String type) {
+    weightChangeType = type;
+    notifyListeners();
+  }
+
+  void setWeightChangeAmount(double amount) {
+    weightChangeAmount = amount;
+    notifyListeners();
+  }
+
+  void toggleGoal(String goal) {
+    if (selectedGoals.contains(goal)) {
+      selectedGoals.remove(goal);
+    } else {
+      selectedGoals.add(goal);
+    }
+    notifyListeners();
+  }
 
   void selectEthnicity(String ethnicity) {
     if (selectedEthnicity != ethnicity) {

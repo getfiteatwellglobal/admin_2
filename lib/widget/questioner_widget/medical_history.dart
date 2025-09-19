@@ -71,14 +71,15 @@ class MedicalHistoryTab extends StatelessWidget {
         // CustomButton(      onPressed: () async {
         //   provider.moveNext();
         // },text: "Next",),
-        SizedBox(
-          height: 20,
-        ),
-        Text(
-          'Total Coins: ${provider.totalCoins}',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
+        // SizedBox(
+        //   height: 20,
+        // ),
+        // Text(
+        //   'Total Coins: ${provider.totalCoins}',
+        //   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        // ),
       ],
     );
+ 
   }
 }

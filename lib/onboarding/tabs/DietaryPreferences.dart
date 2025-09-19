@@ -92,6 +92,9 @@ class DietaryPreferencesScreen extends StatelessWidget {
     "Vegan",
     "Gluten-Free",
     "Keto",
+    "Flexitarian",
+    "Eat Meat",
+    "Pescatarian",
   ];
 
   @override

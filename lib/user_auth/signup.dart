@@ -93,8 +93,7 @@ class _SignUpState extends State<SignUp> {
     }
   }
 
-  Future<List<Map<String, dynamic>>> getNearbyUniversities(
-      double lat, double lng) async {
+  Future<List<Map<String, dynamic>>> getNearbyUniversities(double lat, double lng) async {
     final apiKey = 'AIzaSyDW5iaBxFFZRwpY5vkM1zEELD_ZhV85uc0';
     final url =
         'https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=$lat,$lng&radius=5000&type=university&key=$apiKey';

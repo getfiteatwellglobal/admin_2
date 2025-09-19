@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:gitfit_admin/notification/notification.dart';
+import 'package:intl/intl.dart';
 
 class UserDetailScreen extends StatefulWidget {
   final String userId;
@@ -54,6 +55,49 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     }
   }
 
+  String formatBirthdate(dynamic birthdate) {
+    if (birthdate == null) return '-';
+
+    DateTime? date;
+
+    try {
+      if (birthdate is DateTime) {
+        date = birthdate;
+      } else if (birthdate is String) {
+        final str = birthdate.trim();
+
+        // Try ISO first
+        try {
+          date = DateTime.parse(str);
+        } catch (_) {
+          // Fallback formats (same as in _isBirthdayToday)
+          final formats = [
+            'dd-MM-yyyy',
+            'MM-dd-yyyy',
+            'yyyy-MM-dd',
+            'dd/MM/yyyy',
+            'MM/dd/yyyy',
+            'yyyy/MM/dd',
+            'yyyy-MM-dd HH:mm:ss',
+          ];
+
+          for (final f in formats) {
+            try {
+              date = DateFormat(f).parseStrict(str);
+              if (date != null) break;
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {
+      return '-';
+    }
+
+    if (date == null) return '-';
+
+    // Final display format → Month/Day/Year
+    return DateFormat('MM/dd/yyyy').format(date);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +126,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
           final phone     = data['phone'] ?? 'N/A';
           final picture   = (data['photoUrl'] ?? '') as String;
           final address   = data['city'] ?? 'Unknown';
-          final birthday = data['birthdate'] ?? '-';
+          final birthday = formatBirthdate(data['birthdate']) ?? '-';
           final role = data['role'] ?? 'Unknown';
           String? universityName = data['universityName'];
           final streakWidget = FutureBuilder<DocumentSnapshot>(
