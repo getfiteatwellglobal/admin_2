@@ -18,17 +18,17 @@ class _LifeStyleTabState extends State<LifeStyleTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Lifestyle & Health Goals',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
+        // const Text(
+        //   'Lifestyle & Health Goals',
+        //   textAlign: TextAlign.center,
+        //   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        // ),
+        // const SizedBox(height: 16),
 
         // Question 1: Lifestyle
         const Text(
           'Which of the following best describes your lifestyle?',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         ...['Active (regular exercise)', 'Moderately Active', 'Sedentary (little to no exercise)', 'Other'].map(
               (option) => RadioListTile<String>(
@@ -46,7 +46,7 @@ class _LifeStyleTabState extends State<LifeStyleTab> {
         // Question 2: Health Goals
         const Text(
           'What are your primary health goals? (Select up to 3)',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         ...[
           'Weight loss',
@@ -82,7 +82,7 @@ class _LifeStyleTabState extends State<LifeStyleTab> {
         // Total Coins Display
         Text(
           'Total Coins: ${provider.totalCoins}',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
       ],
     );

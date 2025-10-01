@@ -36,14 +36,14 @@ class _ReadinessSupportTabState extends State<ReadinessSupportTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Readiness & Support',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
+        // const Text(
+        //   'Readiness & Support',
+        //   style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        // ),
         const SizedBox(height: 16),
         const Text(
           'How ready are you to make changes to improve your health?',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         ...readinessOptions.map(
           (option) => RadioListTile<String>(
@@ -58,7 +58,7 @@ class _ReadinessSupportTabState extends State<ReadinessSupportTab> {
         const SizedBox(height: 16),
         const Text(
           'Which of the following services or support do you need? (Select all that apply)',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         ...supportServicesOptions.map(
           (option) => ListTile(

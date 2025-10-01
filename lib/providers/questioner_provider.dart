@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 class QuestionerProvider extends ChangeNotifier {
   int currentPage = 0;
-  int totalPage = 5; // Changed from 4 to 5
+  int totalPage = 4; // Changed from 4 to 5
   int totalCoins = 0;
 
   // Screen 1 variables

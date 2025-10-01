@@ -34,14 +34,14 @@ class _HealthChallengesTabState extends State<HealthChallengesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Health Challenges & Emotional Well-being',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
+        // const Text(
+        //   'Health Challenges & Emotional Well-being',
+        //   style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        // ),
+        // const SizedBox(height: 16),
         const Text(
           'Do you face any current health challenges? (Select all that apply)',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         ...healthChallengesOptions.map(
           (option) => ListTile(
@@ -63,7 +63,7 @@ class _HealthChallengesTabState extends State<HealthChallengesTab> {
         const SizedBox(height: 16),
         const Text(
           'How would you describe your emotional state?',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         ...emotionalStateOptions.map(
           (option) => RadioListTile<String>(

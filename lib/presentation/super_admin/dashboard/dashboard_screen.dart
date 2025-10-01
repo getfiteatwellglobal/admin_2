@@ -7,7 +7,7 @@ import 'package:gitfit_admin/presentation/super_admin/classses/Class.dart';
 import 'package:gitfit_admin/presentation/super_admin/coupons/create_coupon_screen.dart';
 import 'package:gitfit_admin/presentation/super_admin/dashboard/dashboard_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/groups/admin_groups_home_screen.dart';
-import 'package:gitfit_admin/presentation/super_admin/leads%20list/Leads_List.dart';
+import 'package:gitfit_admin/presentation/super_admin/leads%20list/leads_page.dart';
 import 'package:gitfit_admin/presentation/super_admin/tornaments/tornaments.dart';
 import 'package:gitfit_admin/presentation/super_admin/workout%20plan/admin_create_workout_screen.dart';
 import 'package:gitfit_admin/providers/authprovider.dart';
@@ -29,7 +29,7 @@ class DashboardScreen extends StatelessWidget {
 
     if (dashboardProvider.isUserScreen && dashboardProvider.users.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        dashboardProvider.fetchCurrentUser();
+        dashboardProvider.listenToUsers();
       });
     }
 
@@ -222,7 +222,7 @@ class DashboardScreen extends StatelessWidget {
           label: 'Leads List',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => LeadsList()));
+            Navigator.push(context, MaterialPageRoute(builder: (context) => LeadsPage()));
           },
         ),
         _buildNavItem(

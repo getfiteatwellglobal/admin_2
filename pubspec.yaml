@@ -84,6 +84,7 @@ dependencies:
   table_calendar:
   get_it: ^8.2.0
   dropdown_button2:
+  csv:
 
 dev_dependencies:
   flutter_test:

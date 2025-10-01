@@ -8,6 +8,7 @@ import 'package:gitfit_admin/firebase_options.dart';
 import 'package:gitfit_admin/groups/Group_Home_Screen.dart';
 import 'package:gitfit_admin/presentation/super_admin/auth/auth_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/classses/Class.dart';
+import 'package:gitfit_admin/presentation/super_admin/leads%20list/leads_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/meals_data/meal_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/tornaments/tornaments.dart';
 import 'package:gitfit_admin/presentation/super_admin/users/user_dashboard_screen.dart';
@@ -79,6 +80,7 @@ void main() async {
           ChangeNotifierProvider(create: (context) => QuestionerProvider()),
           ChangeNotifierProvider(create: (context) => OnboardingProvider()),
           ChangeNotifierProvider(create: (context) => SuperAdminTaskProvider()),
+          ChangeNotifierProvider(create: (_) => LeadsProvider()),
           ChangeNotifierProvider(create: (_) => MealProvider()),
           ChangeNotifierProvider(create: (_) => ToDoListProvider()),
         ],

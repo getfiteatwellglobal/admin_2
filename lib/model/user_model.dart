@@ -20,6 +20,7 @@ class UserModel {
   final String? occupation;
   String? ethnicity;
   String? universityName;
+  String? fcmToken;
 
   UserModel({
     required this.id,
@@ -41,6 +42,7 @@ class UserModel {
     this.occupation,
     this.ethnicity,
     this.universityName,
+    this.fcmToken,
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
@@ -67,6 +69,7 @@ class UserModel {
       occupation: data['employmentStatus'] as String?,
       ethnicity: data['ethnicity'] as String?,
       universityName: data['universityName'] as String?,
+      fcmToken: data['fcmtoken'] as String?,
     );
   }
 }

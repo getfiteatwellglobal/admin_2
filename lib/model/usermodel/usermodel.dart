@@ -44,10 +44,10 @@ class UserData {
       gender: json['gender'] ?? '',
       height: json['height'], // Nullable field
       phone: json['phone'] ?? '',
-      picture: json['picture'] ?? '',
+      picture: json['photoUrl'] ?? '',
       role: json['role'] ?? '',
       weight: json['weight'] ?? '', // New weight property
-      fcmtoken: null
+      fcmtoken: json['fcmtoken'] ?? '',
     );
   }
 }

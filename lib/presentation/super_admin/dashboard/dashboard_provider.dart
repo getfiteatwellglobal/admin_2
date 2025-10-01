@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gitfit_admin/model/user_model.dart';
+import 'package:intl/intl.dart';
 
 class DashboardProvider with ChangeNotifier {
   bool isUserScreen = true;
@@ -20,6 +21,7 @@ class DashboardProvider with ChangeNotifier {
   List<UserModel> filteredUsers = [];
   UserModel? currentUser;
   List<String> universityList = [];
+  Map<String, int> userStreaks = {};
 
   DashboardProvider({required this.screens});
 
@@ -138,6 +140,16 @@ class DashboardProvider with ChangeNotifier {
     "Completed"
   ];
 
+  String? _activeSelectedLocation; // country
+  List<String>? _activeSelectedRoles;
+  List<String>? _activeSelectedStatuses;
+  List<String>? _activeSelectedEngagements;
+  List<String>? _activeSelectedOccupations;
+  List<String>? _activeSelectedAgeGroups;
+  List<String>? _activeSelectedDietaryPreferences;
+  List<String>? _activeSelectedCultureFlags;
+  List<String>? _activeSelectedUniversities;
+
   int calculateAge(String? birthDate) {
     if (birthDate == null || birthDate.isEmpty) return -1;
 
@@ -191,8 +203,60 @@ class DashboardProvider with ChangeNotifier {
     }
   }
 
+  bool _isBirthdayToday(dynamic birthdate) {
+    if (birthdate == null) return false;
+
+    DateTime? date;
+
+    try {
+      if (birthdate is DateTime) {
+        date = birthdate;
+      } else if (birthdate is String) {
+        final str = birthdate.trim();
+
+        try {
+          date = DateTime.parse(str);
+        } catch (_) {
+
+          final formats = [
+            'dd-MM-yyyy',
+            'MM-dd-yyyy',
+            'yyyy-MM-dd',
+            'dd/MM/yyyy',
+            'MM/dd/yyyy',
+            'yyyy/MM/dd',
+            'yyyy-MM-dd HH:mm:ss',
+          ];
+
+          for (final f in formats) {
+            try {
+              date = _tryParseWithFormat(str, f);
+              if (date != null) break;
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {
+      return false;
+    }
+
+    if (date == null) return false;
+
+    final now = DateTime.now();
+    return (now.month == date.month && now.day == date.day);
+  }
+
+  DateTime? _tryParseWithFormat(String input, String format) {
+    try {
+      final parsed = DateFormat(format).parseStrict(input);
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void filterUsers({
-    String? selectedLocation, // country name (e.g. "India")
+    String? selectedLocation,
     List<String>? selectedRoles,
     List<String>? selectedStatuses,
     List<String>? selectedEngagements,
@@ -202,155 +266,280 @@ class DashboardProvider with ChangeNotifier {
     List<String>? selectedCultureFlags,
     List<String>? selectedUniversities,
   }) {
-    filteredUsers = users.where((user) {
-      // Role
-      final roleMatch = selectedRoles == null ||
-          selectedRoles.isEmpty ||
-          selectedRoles.contains(user.role);
+    _activeSelectedLocation = selectedLocation;
+    _activeSelectedRoles = selectedRoles;
+    _activeSelectedStatuses = selectedStatuses;
+    _activeSelectedEngagements = selectedEngagements;
+    _activeSelectedOccupations = selectedOccupations;
+    _activeSelectedAgeGroups = selectedAgeGroups;
+    _activeSelectedDietaryPreferences = selectedDietaryPreferences;
+    _activeSelectedCultureFlags = selectedCultureFlags;
+    _activeSelectedUniversities = selectedUniversities;
 
-      // Location by country (robust parsing)
-      final locationMatch =
-          (selectedLocation == null || selectedLocation.isEmpty) ||
-              (() {
-                String userCountry = '';
-                if ((user.city ?? '').contains(',')) {
-                  // assume last comma-separated token is country (e.g. "City, State, Country")
-                  final parts = user.city!.split(',');
-                  userCountry = parts.last.trim();
-                } else {
-                  userCountry = user.city ?? '';
-                }
-                return userCountry
-                    .toLowerCase()
-                    .contains(selectedLocation!.toLowerCase());
-              }());
+    filteredUsers = users.where((user) => _matchesFilter(user)).toList();
 
-      // Status
-      String? statusNote;
-      if (user.notes != null) {
-        final addNotes = (user.notes!)
-            .where((n) => n is Map && n.containsKey('action'))
-            .cast<Map<String, dynamic>>()
-            .toList();
-        statusNote = addNotes.isNotEmpty ? addNotes.first['action'] : null;
-      }
-      final statusMatch = selectedStatuses == null ||
-          selectedStatuses.isEmpty ||
-          (statusNote != null && selectedStatuses.contains(statusNote));
-
-      // Engagement
-      String? engagementLabel;
-      if (user.colorHistory != null) {
-        final historyList = (user.colorHistory!)
-            .where((c) => c is Map && c.containsKey('label'))
-            .cast<Map<String, dynamic>>()
-            .toList();
-        engagementLabel =
-            historyList.isNotEmpty ? historyList.first['label'] : null;
-      }
-      final engagementMatch = selectedEngagements == null ||
-          selectedEngagements.isEmpty ||
-          (engagementLabel != null &&
-              selectedEngagements.contains(engagementLabel));
-
-      // Occupation
-      final occupationMatch = selectedOccupations == null ||
-          selectedOccupations.isEmpty ||
-          (user.occupation != null &&
-              selectedOccupations.contains(user.occupation));
-
-      // Age Group
-      final userAgeGroup = getAgeGroupFromBirthdate(user.birthdate);
-      final ageGroupMatch = selectedAgeGroups == null ||
-          selectedAgeGroups.isEmpty ||
-          selectedAgeGroups.contains(userAgeGroup);
-
-      // Dietary (match if user has at least one selected preference)
-      final dietaryMatch = selectedDietaryPreferences == null ||
-          selectedDietaryPreferences.isEmpty ||
-          (user.dietaryPreferences != null &&
-              user.dietaryPreferences!
-                  .any((d) => selectedDietaryPreferences.contains(d)));
-
-      // Ethnicity / culture flag
-      final cultureMatch = selectedCultureFlags == null ||
-          selectedCultureFlags.isEmpty ||
-          (user.ethnicity != null &&
-              selectedCultureFlags.contains(user.ethnicity));
-
-      // University
-      final universityMatch = selectedUniversities == null ||
-          selectedUniversities.isEmpty ||
-          (user.universityName != null &&
-              selectedUniversities.contains(user.universityName));
-      return roleMatch &&
-          statusMatch &&
-          engagementMatch &&
-          locationMatch &&
-          occupationMatch &&
-          ageGroupMatch &&
-          dietaryMatch &&
-          cultureMatch &&
-          universityMatch;
-    }).toList();
+    filteredUsers.sort((a, b) {
+      final aBirthday = _isBirthdayToday(a.birthdate);
+      final bBirthday = _isBirthdayToday(b.birthdate);
+      if (aBirthday == bBirthday) return 0;
+      return aBirthday ? -1 : 1;
+    });
 
     notifyListeners();
   }
 
   void clearFilter() {
-    filteredUsers = users;
+    _activeSelectedLocation = null;
+    _activeSelectedRoles = null;
+    _activeSelectedStatuses = null;
+    _activeSelectedEngagements = null;
+    _activeSelectedOccupations = null;
+    _activeSelectedAgeGroups = null;
+    _activeSelectedDietaryPreferences = null;
+    _activeSelectedCultureFlags = null;
+    _activeSelectedUniversities = null;
+
+    filteredUsers = List<UserModel>.from(users);
+
+    filteredUsers.sort((a, b) {
+      final aBirthday = _isBirthdayToday(a.birthdate);
+      final bBirthday = _isBirthdayToday(b.birthdate);
+      if (aBirthday == bBirthday) return 0;
+      return aBirthday ? -1 : 1;
+    });
     notifyListeners();
   }
 
-  void fetchCurrentUser() async {
-    // isLoadingCurrentUser = true;
-    notifyListeners();
+  bool _matchesFilter(UserModel user) {
+    final roleMatch = _activeSelectedRoles == null ||
+        _activeSelectedRoles!.isEmpty ||
+        _activeSelectedRoles!.contains(user.role);
 
-    try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc('${FirebaseAuth.instance.currentUser?.uid}')
-          .get();
+    final locationMatch =
+        (_activeSelectedLocation == null || _activeSelectedLocation!.isEmpty) ||
+            (() {
+              String userCountry = '';
+              if ((user.city ?? '').contains(',')) {
+                final parts = user.city!.split(',');
+                userCountry = parts.last.trim();
+              } else {
+                userCountry = user.city ?? '';
+              }
+              return userCountry
+                  .toLowerCase()
+                  .contains(_activeSelectedLocation!.toLowerCase());
+            }());
 
-      if (doc.exists) {
-        var result = doc.data() as Map<String, dynamic>;
-
-        currentUser = UserModel.fromFirestore(doc);
-
-        // Check if the user is an admin
-        if (currentUser?.role == "admin") {
-          listenToUsers(); // Call listenToUsers() here
-        } else {
-          isLoadingUsers = false;
-        }
-      } else {
-        isLoadingUsers = false;
-        print("Document Not Exist!");
-        currentUser = null;
-      }
-    } catch (e) {
-      print('Error fetching user data: $e');
-      currentUser = null;
-    } finally {
-      // isLoadingCurrentUser = false;
-      notifyListeners();
+    String? statusNote;
+    if (user.notes != null) {
+      final addNotes = (user.notes!)
+          .where((n) => n is Map && n.containsKey('action'))
+          .cast<Map<String, dynamic>>()
+          .toList();
+      statusNote = addNotes.isNotEmpty ? addNotes.first['action'] : null;
     }
+    final statusMatch = _activeSelectedStatuses == null ||
+        _activeSelectedStatuses!.isEmpty ||
+        (statusNote != null && _activeSelectedStatuses!.contains(statusNote));
+
+    // Engagement
+    String? engagementLabel;
+    if (user.colorHistory != null) {
+      final historyList = (user.colorHistory!)
+          .where((c) => c is Map && c.containsKey('label'))
+          .cast<Map<String, dynamic>>()
+          .toList();
+      engagementLabel =
+      historyList.isNotEmpty ? historyList.first['label'] : null;
+    }
+    final engagementMatch = _activeSelectedEngagements == null ||
+        _activeSelectedEngagements!.isEmpty ||
+        (engagementLabel != null &&
+            _activeSelectedEngagements!.contains(engagementLabel));
+
+    // Occupation
+    final occupationMatch = _activeSelectedOccupations == null ||
+        _activeSelectedOccupations!.isEmpty ||
+        (user.occupation != null &&
+            _activeSelectedOccupations!.contains(user.occupation));
+
+    // Age Group
+    final userAgeGroup = getAgeGroupFromBirthdate(user.birthdate);
+    final ageGroupMatch = _activeSelectedAgeGroups == null ||
+        _activeSelectedAgeGroups!.isEmpty ||
+        _activeSelectedAgeGroups!.contains(userAgeGroup);
+
+    // Dietary
+    final dietaryMatch = _activeSelectedDietaryPreferences == null ||
+        _activeSelectedDietaryPreferences!.isEmpty ||
+        (user.dietaryPreferences != null &&
+            user.dietaryPreferences!
+                .any((d) => _activeSelectedDietaryPreferences!.contains(d)));
+
+    // Culture/Ethnicity
+    final cultureMatch = _activeSelectedCultureFlags == null ||
+        _activeSelectedCultureFlags!.isEmpty ||
+        (user.ethnicity != null &&
+            _activeSelectedCultureFlags!.contains(user.ethnicity));
+
+    // University
+    final universityMatch = _activeSelectedUniversities == null ||
+        _activeSelectedUniversities!.isEmpty ||
+        (user.universityName != null &&
+            _activeSelectedUniversities!.contains(user.universityName));
+
+    return roleMatch &&
+        statusMatch &&
+        engagementMatch &&
+        locationMatch &&
+        occupationMatch &&
+        ageGroupMatch &&
+        dietaryMatch &&
+        cultureMatch &&
+        universityMatch;
+  }
+
+  void onUserUpdated(UserModel updated) {
+    final masterIndex = users.indexWhere((u) => u.id == updated.id);
+    if (masterIndex >= 0) {
+      users[masterIndex] = updated;
+    } else {
+      users.add(updated);
+    }
+
+    final hasActiveFilter = _activeSelectedLocation != null ||
+        _activeSelectedRoles != null ||
+        _activeSelectedStatuses != null ||
+        _activeSelectedEngagements != null ||
+        _activeSelectedOccupations != null ||
+        _activeSelectedAgeGroups != null ||
+        _activeSelectedDietaryPreferences != null ||
+        _activeSelectedCultureFlags != null ||
+        _activeSelectedUniversities != null;
+
+    if (!hasActiveFilter) {
+      final fIdx = filteredUsers.indexWhere((u) => u.id == updated.id);
+      if (fIdx >= 0) {
+        filteredUsers[fIdx] = updated;
+      } else {
+        filteredUsers.add(updated);
+      }
+
+      filteredUsers.sort((a, b) {
+        final aBirthday = _isBirthdayToday(a.birthdate);
+        final bBirthday = _isBirthdayToday(b.birthdate);
+        if (aBirthday == bBirthday) return 0;
+        return aBirthday ? -1 : 1;
+      });
+      notifyListeners();
+      return;
+    }
+
+    final matches = _matchesFilter(updated);
+    final fIndex = filteredUsers.indexWhere((u) => u.id == updated.id);
+
+    if (matches) {
+      if (fIndex >= 0) {
+        filteredUsers[fIndex] = updated;
+      } else {
+        // add
+        filteredUsers.add(updated);
+      }
+      filteredUsers.sort((a, b) {
+        final aBirthday = _isBirthdayToday(a.birthdate);
+        final bBirthday = _isBirthdayToday(b.birthdate);
+        if (aBirthday == bBirthday) return 0;
+        return aBirthday ? -1 : 1;
+      });
+    } else {
+      if (fIndex >= 0) {
+        // remove
+        filteredUsers.removeAt(fIndex);
+      }
+      // else nothing to do
+    }
+
+    notifyListeners();
+  }
+
+  void listenToRewards() {
+    FirebaseFirestore.instance.collection('rewards').snapshots().listen(
+          (querySnapshot) {
+        final Map<String, int> streakMap = {};
+        for (final doc in querySnapshot.docs) {
+          final data = doc.data();
+          final streakVal = data['streak'];
+          final int streak = (streakVal is int)
+              ? streakVal
+              : int.tryParse(streakVal?.toString() ?? '') ?? 0;
+          streakMap[doc.id] = streak;
+        }
+        userStreaks = streakMap;
+
+        // re-sort users whenever streaks change
+        _sortFilteredUsers();
+        notifyListeners();
+      },
+      onError: (error) {
+        print("Error listening to rewards: $error");
+      },
+    );
+  }
+
+  void _sortFilteredUsers() {
+    filteredUsers.sort((a, b) {
+      final aBirthday = _isBirthdayToday(a.birthdate);
+      final bBirthday = _isBirthdayToday(b.birthdate);
+      if (aBirthday && !bBirthday) return -1;
+      if (bBirthday && !aBirthday) return 1;
+
+      final aStreak = userStreaks[a.id] ?? 0;
+      final bStreak = userStreaks[b.id] ?? 0;
+      if (aStreak != bStreak) return bStreak.compareTo(aStreak);
+
+      return (a.firstName + a.lastName)
+          .toLowerCase()
+          .compareTo((b.firstName + b.lastName).toLowerCase());
+    });
   }
 
   void listenToUsers() {
-    // if (currentUser?.role != "admin") {
-    //   print("Access Denied: Only admins can listen to user data.");
-    //   // isLoadingUsers = false;
-    //   notifyListeners();
-    //   return;
-    // }
-
     FirebaseFirestore.instance.collection('users').snapshots().listen(
-      (querySnapshot) {
-        users = querySnapshot.docs
-            .map((doc) => UserModel.fromFirestore(doc))
-            .toList();
-        filteredUsers = users;
+          (querySnapshot) {
+        for (final change in querySnapshot.docChanges) {
+          try {
+            final doc = change.doc;
+            final updatedUser = UserModel.fromFirestore(doc);
+
+            if (change.type == DocumentChangeType.added) {
+              users.add(updatedUser);
+              if (_activeSelectedLocation == null &&
+                  _activeSelectedRoles == null &&
+                  _activeSelectedStatuses == null &&
+                  _activeSelectedEngagements == null &&
+                  _activeSelectedOccupations == null &&
+                  _activeSelectedAgeGroups == null &&
+                  _activeSelectedDietaryPreferences == null &&
+                  _activeSelectedCultureFlags == null &&
+                  _activeSelectedUniversities == null) {
+                filteredUsers.add(updatedUser);
+              } else {
+                if (_matchesFilter(updatedUser)) {
+                  filteredUsers.add(updatedUser);
+                }
+              }
+            } else if (change.type == DocumentChangeType.modified) {
+              onUserUpdated(updatedUser);
+            } else if (change.type == DocumentChangeType.removed) {
+              users.removeWhere((u) => u.id == doc.id);
+              filteredUsers.removeWhere((u) => u.id == doc.id);
+            }
+          } catch (e, st) {
+            print("Error processing user change: $e\n$st");
+          }
+        }
+
+        listenToRewards();
 
         isLoadingUsers = false;
         notifyListeners();
@@ -362,7 +551,7 @@ class DashboardProvider with ChangeNotifier {
   }
 
   void setSelectedUser(UserModel user) {
-    currentUser = user; // or introduce a separate selectedUser if you prefer
+    currentUser = user;
     notifyListeners();
   }
 }

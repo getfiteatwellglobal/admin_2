@@ -68,7 +68,7 @@ class _UsersScreenState extends State<UsersScreen> {
                           children: [
                             IconButton(
                                 onPressed: () {
-                                  _showAnnouncementDialog(context);
+                                  _showAnnouncementDialog(context, dashboardProvider);
                                 },
                                 tooltip: 'Make Announcement',
                                 icon: const Icon(
@@ -96,7 +96,7 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
-  Future<void> _showAnnouncementDialog(BuildContext context) async {
+  Future<void> _showAnnouncementDialog(BuildContext context, DashboardProvider dashboardProvider) async {
     final titleCtl = TextEditingController(text: 'Announcement');
     final bodyCtl = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -115,9 +115,9 @@ class _UsersScreenState extends State<UsersScreen> {
         return StatefulBuilder(builder: (ctx, setState) {
           return Dialog(
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             insetPadding:
-                const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Padding(
@@ -149,7 +149,7 @@ class _UsersScreenState extends State<UsersScreen> {
                             border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8))),
                         validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
@@ -161,7 +161,7 @@ class _UsersScreenState extends State<UsersScreen> {
                             border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8))),
                         validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                     ]),
                   ),
@@ -173,13 +173,13 @@ class _UsersScreenState extends State<UsersScreen> {
                       spacing: 8,
                       children: presets
                           .map((p) => ActionChip(
-                                label: Text(p,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                onPressed: isSending
-                                    ? null
-                                    : () => setState(() => bodyCtl.text = p),
-                              ))
+                        label: Text(p,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        onPressed: isSending
+                            ? null
+                            : () => setState(() => bodyCtl.text = p),
+                      ))
                           .toList(),
                     ),
                   ),
@@ -200,26 +200,26 @@ class _UsersScreenState extends State<UsersScreen> {
                                 color: Colors.blue[50],
                                 borderRadius: BorderRadius.circular(8)),
                             child:
-                                const Icon(Icons.campaign, color: Colors.blue)),
+                            const Icon(Icons.campaign, color: Colors.blue)),
                         const SizedBox(width: 10),
                         Expanded(
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                              Text(
-                                  titleCtl.text.trim().isEmpty
-                                      ? 'Announcement'
-                                      : titleCtl.text.trim(),
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 6),
-                              Text(
-                                  bodyCtl.text.trim().isEmpty
-                                      ? 'Message preview...'
-                                      : bodyCtl.text.trim(),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis),
-                            ])),
+                                  Text(
+                                      titleCtl.text.trim().isEmpty
+                                          ? 'Announcement'
+                                          : titleCtl.text.trim(),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600)),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                      bodyCtl.text.trim().isEmpty
+                                          ? 'Message preview...'
+                                          : bodyCtl.text.trim(),
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis),
+                                ])),
                       ]),
                     ),
                   ),
@@ -237,33 +237,34 @@ class _UsersScreenState extends State<UsersScreen> {
                       onPressed: isSending
                           ? null
                           : () async {
-                              if (formKey.currentState?.validate() != true)
-                                return;
-                              setState(() => isSending = true);
-                              try {
-                                // adapt signature if yours is different; pass mode if needed
-                                await sendAnnouncementToAllUsers(
-                                    titleCtl.text.trim(), bodyCtl.text.trim());
-                                setState(() => isSending = false);
-                                Navigator.of(ctx).pop(true);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content: Text('Announcement queued.')));
-                              } catch (e) {
-                                setState(() => isSending = false);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Failed: $e')));
-                              }
-                            },
+                        if (formKey.currentState?.validate() != true)
+                          return;
+                        setState(() => isSending = true);
+                        try {
+                          // adapt signature if yours is different; pass mode if needed
+                          await sendAnnouncementToAllUsers(
+                              titleCtl.text.trim(), bodyCtl.text.trim(), dashboardProvider);
+                          setState(() => isSending = false);
+                          Navigator.of(ctx).pop(true);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Announcement queued.')));
+
+                        } catch (e) {
+                          setState(() => isSending = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed: $e')));
+                        }
+                      },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
                         child: isSending
                             ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
                             : const Text('Send'),
                       ),
                     ),
@@ -277,12 +278,13 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
-  Future<void> sendAnnouncementToAllUsers(String title, String message) async {
+  Future<void> sendAnnouncementToAllUsers(String title, String message, DashboardProvider dashboardProvider) async {
     final usersSnap =
-        await FirebaseFirestore.instance.collection('users').get();
+    await FirebaseFirestore.instance.collection('users').get();
 
-    for (final doc in usersSnap.docs) {
-      final token = doc.data()['fcmtoken'];
+    final tokenList = dashboardProvider.filteredUsers;
+    for (final doc in tokenList) {
+      final token = doc.fcmToken;
       if (token == null) continue;
 
       await NotificationService().sendTaskNotification(
