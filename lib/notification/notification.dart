@@ -21,10 +21,10 @@ class NotificationService {
     tz.initializeTimeZones();
 
     const AndroidInitializationSettings androidSettings =
-    AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@mipmap/ic_launcher');
 
     const DarwinInitializationSettings iosSettings =
-    DarwinInitializationSettings(
+        DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
       requestSoundPermission: true,
@@ -162,7 +162,8 @@ class NotificationService {
 
       // 3. Send the notification using HTTP API
       final response = await http.post(
-        Uri.parse('https://fcm.googleapis.com/v1/projects/get-fit-eat-well-70ea0/messages:send'),
+        Uri.parse(
+            'https://fcm.googleapis.com/v1/projects/get-fit-eat-well-70ea0/messages:send'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $serverKey',
@@ -191,6 +192,78 @@ class NotificationService {
       ));
     } catch (e) {
       print('Error sending notification: $e');
+    }
+  }
+
+  /// Subscribes a list of FCM tokens to a topic using the FCM Instance ID API.
+  /// Processes in chunks of 1000 (API limit). This is idempotent — safe to call repeatedly.
+  Future<void> batchSubscribeToTopic(List<String> tokens, String topic) async {
+    if (tokens.isEmpty) return;
+    const chunkSize = 1000;
+    final serverKey = await GetServerKey().getServerKeyToken();
+
+    for (int i = 0; i < tokens.length; i += chunkSize) {
+      final chunk = tokens.sublist(
+          i, (i + chunkSize) < tokens.length ? (i + chunkSize) : tokens.length);
+      final response = await http.post(
+        Uri.parse('https://iid.googleapis.com/iid/v1:batchAdd'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $serverKey',
+          'access_token_auth': 'true',
+        },
+        body: jsonEncode({
+          'to': '/topics/$topic',
+          'registration_tokens': chunk,
+        }),
+      );
+      if (response.statusCode != 200) {
+        print('Topic subscription failed for chunk at $i: ${response.body}');
+      }
+    }
+  }
+
+  /// Sends a single announcement notification to an FCM topic.
+  /// One API call reaches all devices subscribed to the topic.
+  Future<void> sendAnnouncementNotification({
+    required String title,
+    required String body,
+    required String senderId,
+    String topic = 'all_users',
+  }) async {
+    final serverKey = await GetServerKey().getServerKeyToken();
+
+    final message = {
+      'message': {
+        'topic': topic,
+        'notification': {
+          'title': title,
+          'body': body,
+        },
+        'data': {
+          'type': 'announcement',
+          'senderId': senderId,
+          'senderType': 'admin',
+          'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+        },
+      }
+    };
+
+    final response = await http.post(
+      Uri.parse(
+          'https://fcm.googleapis.com/v1/projects/get-fit-eat-well-70ea0/messages:send'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $serverKey',
+      },
+      body: jsonEncode(message),
+    );
+
+    if (response.statusCode == 200) {
+      print('Announcement sent successfully to topic "$topic"');
+    } else {
+      throw Exception(
+          'Failed to send announcement to topic "$topic": ${response.body}');
     }
   }
 }

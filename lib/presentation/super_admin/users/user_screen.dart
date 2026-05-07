@@ -1,14 +1,12 @@
 import 'dart:ui';
-
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:gitfit_admin/model/user_model.dart';
 import 'package:gitfit_admin/notification/notification.dart';
 import 'package:gitfit_admin/presentation/super_admin/dashboard/dashboard_provider.dart';
@@ -16,7 +14,8 @@ import 'package:gitfit_admin/presentation/super_admin/users/users_details_screen
 import 'package:gitfit_admin/widget/countries.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart'; // Add shimmer package for loading animation
+import 'package:shimmer/shimmer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class UsersScreen extends StatefulWidget {
   UsersScreen({super.key});
@@ -34,6 +33,16 @@ class _UsersScreenState extends State<UsersScreen> {
     "Instructor",
     "Practitioner"
   ];
+
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,10 +65,34 @@ class _UsersScreenState extends State<UsersScreen> {
                     children: [
                       Padding(
                         padding: EdgeInsets.only(left: 0.01 * width),
-                        child: const Text(
-                          "Users",
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w500),
+                        child: SizedBox(
+                          width: width * 0.55,
+                          height: 40,
+                          child: TextField(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            onChanged: (value) {
+                              dashboardProvider.searchUsers(value);
+                            },
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              hintText: 'Search by name, email, phone..',
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10)),
+                              hintStyle: const TextStyle(
+                                  fontWeight: FontWeight.w500, fontSize: 14),
+                              suffixIcon: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        dashboardProvider.searchUsers('');
+                                        _searchFocusNode.requestFocus();
+                                      },
+                                    )
+                                  : null,
+                            ),
+                          ),
                         ),
                       ),
                       Padding(
@@ -68,7 +101,8 @@ class _UsersScreenState extends State<UsersScreen> {
                           children: [
                             IconButton(
                                 onPressed: () {
-                                  _showAnnouncementDialog(context, dashboardProvider);
+                                  _showAnnouncementDialog(
+                                      context, dashboardProvider);
                                 },
                                 tooltip: 'Make Announcement',
                                 icon: const Icon(
@@ -96,7 +130,8 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
-  Future<void> _showAnnouncementDialog(BuildContext context, DashboardProvider dashboardProvider) async {
+  Future<void> _showAnnouncementDialog(
+      BuildContext context, DashboardProvider dashboardProvider) async {
     final titleCtl = TextEditingController(text: 'Announcement');
     final bodyCtl = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -106,7 +141,6 @@ class _UsersScreenState extends State<UsersScreen> {
       'Weekly reminder'
     ];
     bool isSending = false;
-    bool sendToTopic = true;
 
     final result = await showDialog<bool>(
       context: context,
@@ -115,9 +149,9 @@ class _UsersScreenState extends State<UsersScreen> {
         return StatefulBuilder(builder: (ctx, setState) {
           return Dialog(
             shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             insetPadding:
-            const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Padding(
@@ -149,7 +183,7 @@ class _UsersScreenState extends State<UsersScreen> {
                             border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8))),
                         validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                            (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
@@ -161,7 +195,7 @@ class _UsersScreenState extends State<UsersScreen> {
                             border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8))),
                         validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                            (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                     ]),
                   ),
@@ -173,13 +207,13 @@ class _UsersScreenState extends State<UsersScreen> {
                       spacing: 8,
                       children: presets
                           .map((p) => ActionChip(
-                        label: Text(p,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                        onPressed: isSending
-                            ? null
-                            : () => setState(() => bodyCtl.text = p),
-                      ))
+                                label: Text(p,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                                onPressed: isSending
+                                    ? null
+                                    : () => setState(() => bodyCtl.text = p),
+                              ))
                           .toList(),
                     ),
                   ),
@@ -200,26 +234,26 @@ class _UsersScreenState extends State<UsersScreen> {
                                 color: Colors.blue[50],
                                 borderRadius: BorderRadius.circular(8)),
                             child:
-                            const Icon(Icons.campaign, color: Colors.blue)),
+                                const Icon(Icons.campaign, color: Colors.blue)),
                         const SizedBox(width: 10),
                         Expanded(
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                      titleCtl.text.trim().isEmpty
-                                          ? 'Announcement'
-                                          : titleCtl.text.trim(),
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w600)),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                      bodyCtl.text.trim().isEmpty
-                                          ? 'Message preview...'
-                                          : bodyCtl.text.trim(),
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis),
-                                ])),
+                              Text(
+                                  titleCtl.text.trim().isEmpty
+                                      ? 'Announcement'
+                                      : titleCtl.text.trim(),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              Text(
+                                  bodyCtl.text.trim().isEmpty
+                                      ? 'Message preview...'
+                                      : bodyCtl.text.trim(),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis),
+                            ])),
                       ]),
                     ),
                   ),
@@ -237,34 +271,34 @@ class _UsersScreenState extends State<UsersScreen> {
                       onPressed: isSending
                           ? null
                           : () async {
-                        if (formKey.currentState?.validate() != true)
-                          return;
-                        setState(() => isSending = true);
-                        try {
-                          // adapt signature if yours is different; pass mode if needed
-                          await sendAnnouncementToAllUsers(
-                              titleCtl.text.trim(), bodyCtl.text.trim(), dashboardProvider);
-                          setState(() => isSending = false);
-                          Navigator.of(ctx).pop(true);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Announcement queued.')));
-
-                        } catch (e) {
-                          setState(() => isSending = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Failed: $e')));
-                        }
-                      },
+                              if (formKey.currentState?.validate() != true)
+                                return;
+                              setState(() => isSending = true);
+                              try {
+                                await sendAnnouncementToAllUsers(
+                                    titleCtl.text.trim(),
+                                    bodyCtl.text.trim(),
+                                    dashboardProvider);
+                                setState(() => isSending = false);
+                                Navigator.of(ctx).pop(true);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text('Announcement queued.')));
+                              } catch (e) {
+                                setState(() => isSending = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Failed: $e')));
+                              }
+                            },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
                         child: isSending
                             ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
                             : const Text('Send'),
                       ),
                     ),
@@ -278,27 +312,21 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
-  Future<void> sendAnnouncementToAllUsers(String title, String message, DashboardProvider dashboardProvider) async {
-    final usersSnap =
-    await FirebaseFirestore.instance.collection('users').get();
+  Future<void> sendAnnouncementToAllUsers(
+      String title, String message, DashboardProvider dashboardProvider) async {
+    final notificationService = NotificationService();
 
-    final tokenList = dashboardProvider.filteredUsers;
-    for (final doc in tokenList) {
-      final token = doc.fcmToken;
-      if (token == null) continue;
-
-      await NotificationService().sendTaskNotification(
-        userId: doc.id,
-        title: title,
-        body: message,
-        taskId: '',
-        senderId: FirebaseAuth.instance.currentUser!.uid,
-        senderType: 'admin',
-      );
-    }
+    // Send a single FCM topic message — one HTTP call reaches every subscriber.
+    await notificationService.sendAnnouncementNotification(
+      title: title,
+      body: message,
+      senderId: FirebaseAuth.instance.currentUser!.uid,
+      topic: 'all_users',
+    );
   }
 
-  IconButton filterPopup(BuildContext context, DashboardProvider dashboardProvider) {
+  IconButton filterPopup(
+      BuildContext context, DashboardProvider dashboardProvider) {
     final occupationOptions = dashboardProvider.occupationList;
     final ageGroupOptions = dashboardProvider.ageGroupList;
     final dietaryOptions = dashboardProvider.dieatryList;
@@ -312,12 +340,12 @@ class _UsersScreenState extends State<UsersScreen> {
       icon: const Icon(Icons.filter_alt_outlined, color: Colors.black87),
       onPressed: () async {
         await dashboardProvider.loadUniversitiesFromUsers();
+        await dashboardProvider.fetchAssignees();
         final universityOptions = dashboardProvider.universityList;
 
         await showDialog(
           context: context,
           builder: (dialogCtx) {
-            // dialog-local state
             final selectedRoles = <String>[];
             final selectedStatuses = <String>[];
             final selectedEngagements = <String>[];
@@ -325,336 +353,627 @@ class _UsersScreenState extends State<UsersScreen> {
             final selectedAgeGroups = <String>[];
             final selectedDietary = <String>[];
             final selectedCulture = <String>[];
-            final selectedUniversities = <String>[]; // NEW
+            final selectedUniversities = <String>[];
+            final selectedAssignees = <String>[];
             String? selectedCountry;
             var occupationSearch = '';
-            //var universitySearch = '';
 
-            // autocomplete helpers
             final countryLayerLink = LayerLink();
             final countryController = TextEditingController();
             final countryFocus = FocusNode();
 
-            // University autocomplete helpers (NEW)
             final uniLayerLink = LayerLink();
             final universityController = TextEditingController();
             final universityFocus = FocusNode();
 
             List<Widget> summaryChips(void Function(void Function()) setState) {
               final chips = <Widget>[];
-              void add(String label, VoidCallback onRemove) => chips.add(Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ActionChip(
-                  backgroundColor: Colors.black87,
-                  label: Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
-                  onPressed: onRemove,
-                ),
-              ));
+              void add(String label, VoidCallback onRemove) =>
+                  chips.add(Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      backgroundColor: Colors.black87,
+                      label: Text(label,
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 12)),
+                      onPressed: onRemove,
+                    ),
+                  ));
 
               if (selectedCountry?.isNotEmpty ?? false) {
-                add('Country: $selectedCountry', () => setState(() {
-                  selectedCountry = null;
-                  countryController.clear();
-                }));
+                add(
+                    'Country: $selectedCountry',
+                    () => setState(() {
+                          selectedCountry = null;
+                          countryController.clear();
+                        }));
               }
-              if (selectedRoles.isNotEmpty) add('Role (${selectedRoles.length})', () => setState(selectedRoles.clear));
-              if (selectedStatuses.isNotEmpty) add('Status (${selectedStatuses.length})', () => setState(selectedStatuses.clear));
-              if (selectedEngagements.isNotEmpty) add('Engagement (${selectedEngagements.length})', () => setState(selectedEngagements.clear));
-              if (selectedOccupations.isNotEmpty) add('Occupation (${selectedOccupations.length})', () => setState(selectedOccupations.clear));
-              if (selectedAgeGroups.isNotEmpty) add('Age (${selectedAgeGroups.length})', () => setState(selectedAgeGroups.clear));
-              if (selectedDietary.isNotEmpty) add('Diet (${selectedDietary.length})', () => setState(selectedDietary.clear));
-              if (selectedCulture.isNotEmpty) add('Ethnicity (${selectedCulture.length})', () => setState(selectedCulture.clear));
-              if (selectedUniversities.isNotEmpty) add('University (${selectedUniversities.length})', () => setState(selectedUniversities.clear));
+              if (selectedRoles.isNotEmpty)
+                add('Role (${selectedRoles.length})',
+                    () => setState(selectedRoles.clear));
+              if (selectedStatuses.isNotEmpty)
+                add('Status (${selectedStatuses.length})',
+                    () => setState(selectedStatuses.clear));
+              if (selectedEngagements.isNotEmpty)
+                add('Engagement (${selectedEngagements.length})',
+                    () => setState(selectedEngagements.clear));
+              if (selectedOccupations.isNotEmpty)
+                add('Occupation (${selectedOccupations.length})',
+                    () => setState(selectedOccupations.clear));
+              if (selectedAgeGroups.isNotEmpty)
+                add('Age (${selectedAgeGroups.length})',
+                    () => setState(selectedAgeGroups.clear));
+              if (selectedDietary.isNotEmpty)
+                add('Diet (${selectedDietary.length})',
+                    () => setState(selectedDietary.clear));
+              if (selectedCulture.isNotEmpty)
+                add('Ethnicity (${selectedCulture.length})',
+                    () => setState(selectedCulture.clear));
+              if (selectedUniversities.isNotEmpty)
+                add('University (${selectedUniversities.length})',
+                    () => setState(selectedUniversities.clear));
 
-              return chips.isEmpty ? [const Text('No filters selected', style: TextStyle(color: Colors.grey))] : chips;
+              return chips.isEmpty
+                  ? [
+                      const Text('No filters selected',
+                          style: TextStyle(color: Colors.grey))
+                    ]
+                  : chips;
             }
 
             return StatefulBuilder(builder: (ctx, setState) {
-              // chipGroup must be inside this builder so it can call setState
               Widget chipGroup(List<String> options, List<String> sel) => Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: options.map((o) {
-                  final isSel = sel.contains(o);
-                  return FilterChip(
-                    label: Text(o),
-                    labelStyle: TextStyle(
-                      color: isSel ? Colors.white : Colors.black87,
-                      fontWeight: isSel ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                    avatar: isSel ? const Icon(Icons.check, size: 18, color: Colors.white) : null,
-                    selected: isSel,
-                    backgroundColor: Colors.grey[100],
-                    selectedColor: Colors.black87,
-                    side: const BorderSide(color: Colors.transparent),
-                    onSelected: (v) => setState(() {
-                      if (v) {
-                        if (!sel.contains(o)) sel.add(o);
-                      } else {
-                        sel.remove(o);
-                      }
-                    }),
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: options.map((o) {
+                      final isSel = sel.contains(o);
+                      return FilterChip(
+                        label: Text(o),
+                        labelStyle: TextStyle(
+                          color: isSel ? Colors.white : Colors.black87,
+                          fontWeight:
+                              isSel ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                        avatar: isSel
+                            ? const Icon(Icons.check,
+                                size: 18, color: Colors.white)
+                            : null,
+                        selected: isSel,
+                        backgroundColor: Colors.grey[100],
+                        selectedColor: Colors.black87,
+                        side: const BorderSide(color: Colors.transparent),
+                        onSelected: (v) => setState(() {
+                          if (v) {
+                            if (!sel.contains(o)) sel.add(o);
+                          } else {
+                            sel.remove(o);
+                          }
+                        }),
+                      );
+                    }).toList(),
                   );
-                }).toList(),
-              );
 
-              final filteredOccupations = occupationOptions.where((o) => o.toLowerCase().contains(occupationSearch.toLowerCase())).toList();
-              // For universities we'll compute matches from controller text (overlay)
+              final filteredOccupations = occupationOptions
+                  .where((o) =>
+                      o.toLowerCase().contains(occupationSearch.toLowerCase()))
+                  .toList();
               final screenW = MediaQuery.of(ctx).size.width;
               final dialogW = screenW > 1000 ? 720.0 : screenW * 0.92;
 
               return Dialog(
                 backgroundColor: Colors.white,
-                insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                insetPadding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: dialogW, maxHeight: MediaQuery.of(ctx).size.height * 0.9),
+                  constraints: BoxConstraints(
+                      maxWidth: dialogW,
+                      maxHeight: MediaQuery.of(ctx).size.height * 0.9),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Row(children: [
-                        Icon(Icons.filter_alt_outlined, color: Colors.black87),
-                        SizedBox(width: 8),
-                        Text('Filter Users', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black87)),
-                      ]),
-                      const SizedBox(height: 8),
-                      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: summaryChips(setState))),
-                      const SizedBox(height: 12),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(children: [
+                            Icon(Icons.filter_alt_outlined,
+                                color: Colors.black87),
+                            SizedBox(width: 8),
+                            Text('Filter Users',
+                                style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87)),
+                          ]),
+                          const SizedBox(height: 8),
+                          SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(children: summaryChips(setState))),
+                          const SizedBox(height: 12),
 
-                      // Country autocomplete
-                      const Text('Filter by Country', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
-                      const SizedBox(height: 6),
-                      CompositedTransformTarget(
-                        link: countryLayerLink,
-                        child: TextField(
-                          controller: countryController,
-                          focusNode: countryFocus,
-                          decoration: InputDecoration(
-                            hintText: 'Type country name',
-                            hintStyle: TextStyle(color: Colors.grey[600]),
-                            filled: true,
-                            fillColor: Colors.grey[50],
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey[300]!)),
-                            suffixIcon: selectedCountry != null
-                                ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () => setState(() {
-                                selectedCountry = null;
-                                countryController.clear();
-                              }),
-                            )
-                                : const Icon(Icons.search),
-                          ),
-                          onChanged: (_) => setState(() {}),
-                          onTap: () => setState(() {}),
-                        ),
-                      ),
-                      // country overlay suggestions
-                      Builder(builder: (overlayCtx) {
-                        final input = countryController.text.trim();
-                        final matches = input.isEmpty ? const <String>[] : countryOptions.where((c) => c.toLowerCase().contains(input.toLowerCase())).toList();
-                        if (!countryFocus.hasFocus || matches.isEmpty) return const SizedBox.shrink();
-                        return CompositedTransformFollower(
-                          link: countryLayerLink,
-                          offset: const Offset(0, 48),
-                          showWhenUnlinked: false,
-                          child: Material(
-                            elevation: 6,
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(maxHeight: 220, minWidth: dialogW - 48, maxWidth: dialogW - 48),
-                              child: ListView.builder(
-                                padding: EdgeInsets.zero,
-                                shrinkWrap: true,
-                                itemCount: matches.length,
-                                itemBuilder: (_, i) => InkWell(
-                                  onTap: () => setState(() {
-                                    selectedCountry = matches[i];
-                                    countryController.text = matches[i];
-                                    countryFocus.unfocus();
-                                  }),
-                                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), child: Text(matches[i], style: const TextStyle(color: Colors.black87))),
-                                ),
+                          // Country autocomplete
+                          const Text('Filter by Country',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87)),
+                          const SizedBox(height: 6),
+                          CompositedTransformTarget(
+                            link: countryLayerLink,
+                            child: TextField(
+                              controller: countryController,
+                              focusNode: countryFocus,
+                              decoration: InputDecoration(
+                                hintText: 'Type country name',
+                                hintStyle: TextStyle(color: Colors.grey[600]),
+                                filled: true,
+                                fillColor: Colors.grey[50],
+                                contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 12, horizontal: 12),
+                                border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(6),
+                                    borderSide:
+                                        BorderSide(color: Colors.grey[300]!)),
+                                suffixIcon: selectedCountry != null
+                                    ? IconButton(
+                                        icon: const Icon(Icons.clear),
+                                        onPressed: () => setState(() {
+                                          selectedCountry = null;
+                                          countryController.clear();
+                                        }),
+                                      )
+                                    : const Icon(Icons.search),
                               ),
+                              onChanged: (_) => setState(() {}),
+                              onTap: () => setState(() {}),
                             ),
                           ),
-                        );
-                      }),
-                      const SizedBox(height: 12),
-
-                      // Filters list
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            ExpansionTile(title: const Text('Role', style: TextStyle(color: Colors.black87)), initiallyExpanded: true, children: [
-                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(roleOptions, selectedRoles))
-                            ]),
-                            ExpansionTile(title: const Text('Status', style: TextStyle(color: Colors.black87)), children: [
-                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(statusOptions, selectedStatuses))
-                            ]),
-                            ExpansionTile(title: const Text('Engagement', style: TextStyle(color: Colors.black87)), children: [
-                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(engagementOptions, selectedEngagements))
-                            ]),
-                            ExpansionTile(title: const Text('Occupation', style: TextStyle(color: Colors.black87)), children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                child: TextField(
-                                  decoration: InputDecoration(
-                                    hintText: 'Search occupations...',
-                                    isDense: true,
-                                    filled: true,
-                                    fillColor: Colors.grey[50],
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey[300]!)),
-                                    suffixIcon: const Icon(Icons.search),
-                                  ),
-                                  onChanged: (v) => setState(() => occupationSearch = v),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Padding(padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12), child: chipGroup(filteredOccupations, selectedOccupations)),
-                            ]),
-                            ExpansionTile(title: const Text('Age Group', style: TextStyle(color: Colors.black87)), children: [
-                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(ageGroupOptions, selectedAgeGroups))
-                            ]),
-                            ExpansionTile(title: const Text('Dietary preferences', style: TextStyle(color: Colors.black87)), children: [
-                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(dietaryOptions, selectedDietary))
-                            ]),
-                            ExpansionTile(title: const Text('Ethnicity', style: TextStyle(color: Colors.black87)), children: [
-                              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: chipGroup(cultureOptions, selectedCulture))
-                            ]),
-
-                            // University tile (REPLACED: behaves like Country autocomplete + multi-select)
-                            ExpansionTile(
-                              title: const Text('University', style: TextStyle(color: Colors.black87)),
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                  child: CompositedTransformTarget(
-                                    link: uniLayerLink,
-                                    child: TextField(
-                                      controller: universityController,
-                                      focusNode: universityFocus,
-                                      decoration: InputDecoration(
-                                        hintText: 'Search universities...',
-                                        isDense: true,
-                                        filled: true,
-                                        fillColor: Colors.grey[50],
-                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey[300]!)),
-                                        suffixIcon: universityController.text.isNotEmpty
-                                            ? IconButton(
-                                          icon: const Icon(Icons.clear),
-                                          onPressed: () => setState(() {
-                                            universityController.clear();
-                                          }),
-                                        )
-                                            : const Icon(Icons.search),
-                                      ),
-                                      onChanged: (_) => setState(() {}),
-                                      onTap: () => setState(() {}),
+                          // country overlay suggestions
+                          Builder(builder: (overlayCtx) {
+                            final input = countryController.text.trim();
+                            final matches = input.isEmpty
+                                ? const <String>[]
+                                : countryOptions
+                                    .where((c) => c
+                                        .toLowerCase()
+                                        .contains(input.toLowerCase()))
+                                    .toList();
+                            if (!countryFocus.hasFocus || matches.isEmpty)
+                              return const SizedBox.shrink();
+                            return CompositedTransformFollower(
+                              link: countryLayerLink,
+                              offset: const Offset(0, 48),
+                              showWhenUnlinked: false,
+                              child: Material(
+                                elevation: 6,
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(6),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                      maxHeight: 220,
+                                      minWidth: dialogW - 48,
+                                      maxWidth: dialogW - 48),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: matches.length,
+                                    itemBuilder: (_, i) => InkWell(
+                                      onTap: () => setState(() {
+                                        selectedCountry = matches[i];
+                                        countryController.text = matches[i];
+                                        countryFocus.unfocus();
+                                      }),
+                                      child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 12),
+                                          child: Text(matches[i],
+                                              style: const TextStyle(
+                                                  color: Colors.black87))),
                                     ),
                                   ),
                                 ),
-                                // university overlay suggestions (NEW)
-                                Builder(builder: (overlayCtx) {
-                                  final input = universityController.text.trim();
-                                  final matches = input.isEmpty
-                                      ? const <String>[]
-                                      : universityOptions.where((u) => u.toLowerCase().contains(input.toLowerCase())).toList();
-                                  if (!universityFocus.hasFocus || matches.isEmpty) return const SizedBox.shrink();
-                                  return CompositedTransformFollower(
-                                    link: uniLayerLink,
-                                    offset: const Offset(0, 48),
-                                    showWhenUnlinked: false,
-                                    child: Material(
-                                      elevation: 6,
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: ConstrainedBox(
-                                        constraints: BoxConstraints(maxHeight: 220, minWidth: dialogW - 48, maxWidth: dialogW - 48),
-                                        child: ListView.builder(
-                                          padding: EdgeInsets.zero,
-                                          shrinkWrap: true,
-                                          itemCount: matches.length,
-                                          itemBuilder: (_, i) => InkWell(
-                                            onTap: () => setState(() {
-                                              final picked = matches[i];
-                                              // add if not already added (multi-select)
-                                              if (!selectedUniversities.contains(picked)) selectedUniversities.add(picked);
-                                              universityController.clear();
-                                              universityFocus.unfocus();
-                                            }),
-                                            child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), child: Text(matches[i], style: const TextStyle(color: Colors.black87))),
+                              ),
+                            );
+                          }),
+                          const SizedBox(height: 12),
+
+                          // Filters list
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ExpansionTile(
+                                        title: const Text('Role',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        initiallyExpanded: true,
+                                        children: [
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      12, 6, 12, 12),
+                                              child: chipGroup(
+                                                  roleOptions, selectedRoles))
+                                        ]),
+                                    ExpansionTile(
+                                        title: const Text('Status',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        children: [
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      12, 6, 12, 12),
+                                              child: chipGroup(statusOptions,
+                                                  selectedStatuses))
+                                        ]),
+                                    ExpansionTile(
+                                        title: const Text('Engagement',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        children: [
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      12, 6, 12, 12),
+                                              child: chipGroup(
+                                                  engagementOptions,
+                                                  selectedEngagements))
+                                        ]),
+                                    ExpansionTile(
+                                        title: const Text('Occupation',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        children: [
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12.0),
+                                            child: TextField(
+                                              decoration: InputDecoration(
+                                                hintText:
+                                                    'Search occupations...',
+                                                isDense: true,
+                                                filled: true,
+                                                fillColor: Colors.grey[50],
+                                                border: OutlineInputBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            6),
+                                                    borderSide: BorderSide(
+                                                        color:
+                                                            Colors.grey[300]!)),
+                                                suffixIcon:
+                                                    const Icon(Icons.search),
+                                              ),
+                                              onChanged: (v) => setState(
+                                                  () => occupationSearch = v),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Padding(
+                                              padding: const EdgeInsets.only(
+                                                  left: 12,
+                                                  right: 12,
+                                                  bottom: 12),
+                                              child: chipGroup(
+                                                  filteredOccupations,
+                                                  selectedOccupations)),
+                                        ]),
+                                    ExpansionTile(
+                                        title: const Text('Age Group',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        children: [
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      12, 6, 12, 12),
+                                              child: chipGroup(ageGroupOptions,
+                                                  selectedAgeGroups))
+                                        ]),
+                                    ExpansionTile(
+                                        title: const Text('Dietary preferences',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        children: [
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      12, 6, 12, 12),
+                                              child: chipGroup(dietaryOptions,
+                                                  selectedDietary))
+                                        ]),
+                                    ExpansionTile(
+                                        title: const Text('Ethnicity',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        children: [
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      12, 6, 12, 12),
+                                              child: chipGroup(cultureOptions,
+                                                  selectedCulture))
+                                        ]),
+
+                                    // University tile (REPLACED: behaves like Country autocomplete + multi-select)
+                                    ExpansionTile(
+                                      title: const Text('University',
+                                          style:
+                                              TextStyle(color: Colors.black87)),
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12.0),
+                                          child: CompositedTransformTarget(
+                                            link: uniLayerLink,
+                                            child: TextField(
+                                              controller: universityController,
+                                              focusNode: universityFocus,
+                                              decoration: InputDecoration(
+                                                hintText:
+                                                    'Search universities...',
+                                                isDense: true,
+                                                filled: true,
+                                                fillColor: Colors.grey[50],
+                                                border: OutlineInputBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            6),
+                                                    borderSide: BorderSide(
+                                                        color:
+                                                            Colors.grey[300]!)),
+                                                suffixIcon: universityController
+                                                        .text.isNotEmpty
+                                                    ? IconButton(
+                                                        icon: const Icon(
+                                                            Icons.clear),
+                                                        onPressed: () =>
+                                                            setState(() {
+                                                          universityController
+                                                              .clear();
+                                                        }),
+                                                      )
+                                                    : const Icon(Icons.search),
+                                              ),
+                                              onChanged: (_) => setState(() {}),
+                                              onTap: () => setState(() {}),
+                                            ),
                                           ),
                                         ),
-                                      ),
+                                        // university overlay suggestions (NEW)
+                                        Builder(builder: (overlayCtx) {
+                                          final input =
+                                              universityController.text.trim();
+                                          final matches = input.isEmpty
+                                              ? const <String>[]
+                                              : universityOptions
+                                                  .where((u) => u
+                                                      .toLowerCase()
+                                                      .contains(
+                                                          input.toLowerCase()))
+                                                  .toList();
+                                          if (!universityFocus.hasFocus ||
+                                              matches.isEmpty)
+                                            return const SizedBox.shrink();
+                                          return CompositedTransformFollower(
+                                            link: uniLayerLink,
+                                            offset: const Offset(0, 48),
+                                            showWhenUnlinked: false,
+                                            child: Material(
+                                              elevation: 6,
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              child: ConstrainedBox(
+                                                constraints: BoxConstraints(
+                                                    maxHeight: 220,
+                                                    minWidth: dialogW - 48,
+                                                    maxWidth: dialogW - 48),
+                                                child: ListView.builder(
+                                                  padding: EdgeInsets.zero,
+                                                  shrinkWrap: true,
+                                                  itemCount: matches.length,
+                                                  itemBuilder: (_, i) =>
+                                                      InkWell(
+                                                    onTap: () => setState(() {
+                                                      final picked = matches[i];
+                                                      // add if not already added (multi-select)
+                                                      if (!selectedUniversities
+                                                          .contains(picked))
+                                                        selectedUniversities
+                                                            .add(picked);
+                                                      universityController
+                                                          .clear();
+                                                      universityFocus.unfocus();
+                                                    }),
+                                                    child: Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                                horizontal: 12,
+                                                                vertical: 12),
+                                                        child: Text(matches[i],
+                                                            style: const TextStyle(
+                                                                color: Colors
+                                                                    .black87))),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }),
+                                        const SizedBox(height: 8),
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                              left: 12, right: 12, bottom: 12),
+                                          child: chipGroup(universityOptions,
+                                              selectedUniversities),
+                                        ),
+                                      ],
                                     ),
-                                  );
-                                }),
-                                const SizedBox(height: 8),
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
-                                  child: chipGroup(universityOptions, selectedUniversities),
-                                ),
-                              ],
+                                    ExpansionTile(
+                                        title: const Text('Assigned To',
+                                            style: TextStyle(
+                                                color: Colors.black87)),
+                                        initiallyExpanded: false,
+                                        children: [
+                                          Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                12, 6, 12, 12),
+                                            child: Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: [
+                                                // Unassigned chip
+                                                FilterChip(
+                                                  label:
+                                                      const Text('Unassigned'),
+                                                  selected: selectedAssignees
+                                                      .contains('UNASSIGNED'),
+                                                  onSelected: (v) {
+                                                    setState(() {
+                                                      if (v) {
+                                                        selectedAssignees
+                                                            .add('UNASSIGNED');
+                                                      } else {
+                                                        selectedAssignees
+                                                            .remove(
+                                                                'UNASSIGNED');
+                                                      }
+                                                    });
+                                                  },
+                                                  selectedColor: Colors.black87,
+                                                  backgroundColor:
+                                                      Colors.grey[100],
+                                                  labelStyle: TextStyle(
+                                                      color: selectedAssignees
+                                                              .contains(
+                                                                  'UNASSIGNED')
+                                                          ? Colors.white
+                                                          : Colors.black87),
+                                                ),
+
+                                                // dynamic chips for each assignee (Coach/Practitioner)
+                                                ...dashboardProvider.assignees
+                                                    .map((a) {
+                                                  final label =
+                                                      '${a.firstName} ${a.lastName}'
+                                                              .trim()
+                                                              .isNotEmpty
+                                                          ? '${a.firstName} ${a.lastName}'
+                                                          : (a.email ?? a.id);
+                                                  final isSelected =
+                                                      selectedAssignees
+                                                          .contains(a.id);
+                                                  return FilterChip(
+                                                    label: Text(label),
+                                                    avatar: a.picture != null &&
+                                                            a.picture!
+                                                                .isNotEmpty
+                                                        ? CircleAvatar(
+                                                            radius: 10,
+                                                            backgroundImage:
+                                                                NetworkImage(
+                                                                    a.picture!))
+                                                        : null,
+                                                    selected: isSelected,
+                                                    onSelected: (v) {
+                                                      setState(() {
+                                                        if (v) {
+                                                          if (!selectedAssignees
+                                                              .contains(a.id))
+                                                            selectedAssignees
+                                                                .add(a.id);
+                                                        } else {
+                                                          selectedAssignees
+                                                              .remove(a.id);
+                                                        }
+                                                      });
+                                                    },
+                                                    selectedColor:
+                                                        Colors.black87,
+                                                    backgroundColor:
+                                                        Colors.grey[100],
+                                                    labelStyle: TextStyle(
+                                                        color: isSelected
+                                                            ? Colors.white
+                                                            : Colors.black87),
+                                                  );
+                                                }).toList(),
+                                              ],
+                                            ),
+                                          )
+                                        ]),
+
+                                    const SizedBox(height: 6),
+                                  ]),
                             ),
+                          ),
 
-                            const SizedBox(height: 6),
-                          ]),
-                        ),
-                      ),
-
-                      // Actions
-                      const SizedBox(height: 8),
-                      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              selectedRoles.clear();
-                              selectedStatuses.clear();
-                              selectedEngagements.clear();
-                              selectedOccupations.clear();
-                              selectedAgeGroups.clear();
-                              selectedDietary.clear();
-                              selectedCulture.clear();
-                              selectedUniversities.clear();
-                              selectedCountry = null;
-                              occupationSearch = '';
-                              universityController.clear();
-                              countryController.clear();
-                              // unfocus to hide overlays
-                              countryFocus.unfocus();
-                              universityFocus.unfocus();
-                            });
-                            dashboardProvider.clearFilter();
-                            Navigator.of(ctx).pop();
-                          },
-                          child: Text('Clear All', style: TextStyle(color: Colors.grey[800])),
-                        ),
-                        const SizedBox(width: 8),
-                        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text('Cancel', style: TextStyle(color: Colors.grey[800]))),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.black87),
-                          onPressed: () {
-                            dashboardProvider.filterUsers(
-                              selectedLocation: selectedCountry,
-                              selectedRoles: selectedRoles,
-                              selectedStatuses: selectedStatuses,
-                              selectedEngagements: selectedEngagements,
-                              selectedOccupations: selectedOccupations,
-                              selectedAgeGroups: selectedAgeGroups,
-                              selectedDietaryPreferences: selectedDietary,
-                              selectedCultureFlags: selectedCulture,
-                              selectedUniversities: selectedUniversities,
-                            );
-                            Navigator.of(ctx).pop();
-                          },
-                          child: const Text('Apply Filter', style: TextStyle(color: Colors.white)),
-                        ),
-                      ]),
-                    ]),
+                          // Actions
+                          const SizedBox(height: 8),
+                          Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      selectedRoles.clear();
+                                      selectedStatuses.clear();
+                                      selectedEngagements.clear();
+                                      selectedOccupations.clear();
+                                      selectedAgeGroups.clear();
+                                      selectedDietary.clear();
+                                      selectedCulture.clear();
+                                      selectedUniversities.clear();
+                                      selectedCountry = null;
+                                      occupationSearch = '';
+                                      universityController.clear();
+                                      countryController.clear();
+                                      // unfocus to hide overlays
+                                      countryFocus.unfocus();
+                                      universityFocus.unfocus();
+                                    });
+                                    dashboardProvider.clearFilter();
+                                    Navigator.of(ctx).pop();
+                                  },
+                                  child: Text('Clear All',
+                                      style:
+                                          TextStyle(color: Colors.grey[800])),
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton(
+                                    onPressed: () => Navigator.of(ctx).pop(),
+                                    child: Text('Cancel',
+                                        style: TextStyle(
+                                            color: Colors.grey[800]))),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.black87),
+                                  onPressed: () {
+                                    dashboardProvider.filterUsers(
+                                      selectedLocation: selectedCountry,
+                                      selectedRoles: selectedRoles,
+                                      selectedStatuses: selectedStatuses,
+                                      selectedEngagements: selectedEngagements,
+                                      selectedOccupations: selectedOccupations,
+                                      selectedAgeGroups: selectedAgeGroups,
+                                      selectedDietaryPreferences:
+                                          selectedDietary,
+                                      selectedCultureFlags: selectedCulture,
+                                      selectedUniversities:
+                                          selectedUniversities,
+                                      selectedAssignees: selectedAssignees,
+                                    );
+                                    Navigator.of(ctx).pop();
+                                  },
+                                  child: const Text('Apply Filter',
+                                      style: TextStyle(color: Colors.white)),
+                                ),
+                              ]),
+                        ]),
                   ),
                 ),
               );
@@ -761,10 +1080,11 @@ class _UsersScreenState extends State<UsersScreen> {
     }
   }
 
-  Widget _buildUserList(DashboardProvider dashboardProvider, BuildContext context) {
+  Widget _buildUserList(
+      DashboardProvider dashboardProvider, BuildContext context) {
     double tableWidth = MediaQuery.of(context).size.width < 1024
         ? MediaQuery.of(context).size.width
-        : MediaQuery.of(context).size.width * 0.75;
+        : MediaQuery.of(context).size.width * 0.82;
 
     const headerStyle = TextStyle(
       fontWeight: FontWeight.w600,
@@ -779,10 +1099,8 @@ class _UsersScreenState extends State<UsersScreen> {
       height: 1.2,
     );
 
-    final _hCtrl =
-        ScrollController(); // shared horizontal controller (header + body)
-    final _vCtrl = ScrollController(); // vertical controller for body list
-    final _focusNode = FocusNode();
+    final _hCtrl = ScrollController();
+    final _vCtrl = ScrollController();
 
     Widget headerCell(String label,
         {double? width,
@@ -826,14 +1144,12 @@ class _UsersScreenState extends State<UsersScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // HEADER — wheel→horizontal ONLY while hovering this area
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Listener(
                   onPointerSignal: (ps) {
                     if (ps is PointerScrollEvent && _hCtrl.hasClients) {
-                      final deltaY =
-                          ps.scrollDelta.dy; // vertical wheel on header
+                      final deltaY = ps.scrollDelta.dy;
                       final target = (_hCtrl.offset + deltaY)
                           .clamp(0.0, _hCtrl.position.maxScrollExtent);
                       _hCtrl.jumpTo(target);
@@ -858,27 +1174,21 @@ class _UsersScreenState extends State<UsersScreen> {
                           const SizedBox(width: 40), // avatar
                           const SizedBox(width: 12),
                           headerCell('Name', expanded: true),
-                          headerCell('Status', expanded: true),
                           headerCell('Engagement', expanded: true),
                           headerCell('Note', expanded: true),
-                          // headerCell('Engagement Summary', expanded: true),
+                          headerCell('Assign To', expanded: true),
                           headerCell('Email', expanded: true),
                           headerCell('Birthdate', expanded: true),
-                          // headerCell('Availability', expanded: true),
-                          // headerCell('Insurance', expanded: true),
-                          // headerCell('Location', expanded: true),
-                          // headerCell('Streak', expanded: true, align: TextAlign.center),
-                          // headerCell('Referrals', expanded: true, align: TextAlign.center),
+                          headerCell('Reminder', expanded: true),
+                          headerCell('Action',
+                              expanded: true, align: TextAlign.center),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-
               const SizedBox(height: 8),
-
-              // BODY — normal vertical wheel scrolling
               Container(
                 width: tableWidth,
                 height: MediaQuery.of(context).size.height * 0.7,
@@ -900,7 +1210,6 @@ class _UsersScreenState extends State<UsersScreen> {
                     itemBuilder: (context, index) {
                       final user = dashboardProvider.filteredUsers[index];
                       final isBirthday = _isBirthdayToday(user.birthdate);
-                      // final alreadyWished = user.extra?['birthdayWishedForToday'] == true;
                       final rowBg =
                           index.isEven ? Colors.white : const Color(0xFFF7F7F7);
 
@@ -941,10 +1250,6 @@ class _UsersScreenState extends State<UsersScreen> {
                                   expanded: true,
                                 ),
 
-                                // Status (Dropdown)
-                                bodyCell(_buildStatusDropdown(user, context),
-                                    expanded: true),
-
                                 // Engagement (Legend Dropdown)
                                 bodyCell(buildLegendDropdown(user),
                                     expanded: true),
@@ -970,26 +1275,12 @@ class _UsersScreenState extends State<UsersScreen> {
                                   ),
                                   expanded: true,
                                 ),
+                                bodyCell(
+                                  _buildAssignDropdown(
+                                      user, dashboardProvider, context),
+                                  expanded: true,
+                                ),
 
-                                // Engagement Summary
-                                // bodyCell(
-                                //   GestureDetector(
-                                //     onTap: () {
-                                //       final has = user.colorHistory != null && user.colorHistory!.isNotEmpty;
-                                //       if (has) _showAllColorLegendPopup(context, user.colorHistory!);
-                                //     },
-                                //     child: Text(
-                                //       (user.colorHistory != null && user.colorHistory!.isNotEmpty)
-                                //           ? (user.colorHistory!.first['label'] ?? '')
-                                //           : 'No Engagement',
-                                //       maxLines: 1,
-                                //       overflow: TextOverflow.ellipsis,
-                                //     ),
-                                //   ),
-                                //   expanded: true,
-                                // ),
-
-                                // Email
                                 bodyCell(
                                     Text(user.email ?? '-',
                                         maxLines: 1,
@@ -997,110 +1288,67 @@ class _UsersScreenState extends State<UsersScreen> {
                                     expanded: true),
 
                                 // Birthdate
-                                bodyCell(
-                                    Row(
-                                      children: [
-                                        Text(formatBirthdate(user.birthdate)),
-                                        if (isBirthday)
-                                          IconButton(
-                                            tooltip: 'Send birthday wish',
-                                            icon: Icon(
-                                              Icons.celebration_outlined,
-                                              color: Colors.black87,
-                                            ),
-                                            onPressed: () =>
-                                                _showBirthdayWishDialog(
-                                                    context, user),
-                                          ),
-                                      ],
-                                    ),
+                                bodyCell(Text(formatBirthdate(user.birthdate)),
                                     expanded: true),
 
-                                // Availability
-                                // bodyCell(
-                                //   GestureDetector(
-                                //     onTap: () => _showAvailabilityPopup(context, user.id),
-                                //     child: const Text('Available'),
-                                //   ),
-                                //   expanded: true,
-                                // ),
-                                //
-                                // // Insurance (Future)
-                                // bodyCell(
-                                //   FutureBuilder<DocumentSnapshot>(
-                                //     future: FirebaseFirestore.instance.collection('userResponses').doc(user.id).get(),
-                                //     builder: (context, snapshot) {
-                                //       if (snapshot.connectionState == ConnectionState.waiting) {
-                                //         return const Text('Loading...');
-                                //       } else if (snapshot.hasError) {
-                                //         return const Text('Error');
-                                //       } else if (!snapshot.hasData || !snapshot.data!.exists) {
-                                //         return const Text('No Insurance');
-                                //       } else {
-                                //         final data = snapshot.data!.data() as Map<String, dynamic>;
-                                //         final personalInfo = data['personalInfo'];
-                                //         if (personalInfo is Map<String, dynamic>) {
-                                //           return Text('${personalInfo['healthInsurance'] ?? 'No Insurance'}');
-                                //         }
-                                //         return const Text('No Insurance');
-                                //       }
-                                //     },
-                                //   ),
-                                //   expanded: true,
-                                // ),
-                                //
-                                // // Location
-                                // bodyCell(
-                                //   Text(user.address ?? 'Unknown', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                //   expanded: true,
-                                // ),
-                                //
-                                // // Streak (right aligned)
-                                // bodyCell(
-                                //   FutureBuilder<DocumentSnapshot>(
-                                //     future: FirebaseFirestore.instance.collection('rewards').doc(user.id).get(),
-                                //     builder: (context, snapshot) {
-                                //       if (snapshot.connectionState == ConnectionState.waiting) {
-                                //         return const Center(child: Text('Loading...'));
-                                //       } else if (snapshot.hasError) {
-                                //         return const Center(child: Text('Error'));
-                                //       } else if (!snapshot.hasData || !snapshot.data!.exists) {
-                                //         return const Center(child: Text('0'));
-                                //       } else {
-                                //         final data = snapshot.data!.data() as Map<String, dynamic>;
-                                //         return Center(child: Text('${data['streak'] ?? '0'}', textAlign: TextAlign.center));
-                                //       }
-                                //     },
-                                //   ),
-                                //   expanded: true,
-                                // ),
-                                //
-                                // // Total Referrals (right aligned + tappable)
-                                // bodyCell(
-                                //   GestureDetector(
-                                //     onTap: () => _showReferredUsers(context, user.id),
-                                //     child: FutureBuilder<QuerySnapshot>(
-                                //       future: FirebaseFirestore.instance
-                                //           .collection('users')
-                                //           .where('referredBy', isEqualTo: user.id)
-                                //           .get(),
-                                //       builder: (context, snapshot) {
-                                //         if (snapshot.connectionState == ConnectionState.waiting) {
-                                //           return const Center(child: Text('Loading...', textAlign: TextAlign.center));
-                                //         } else if (snapshot.hasError) {
-                                //           return const Center(child: Text('Error', textAlign: TextAlign.center));
-                                //         } else if (!snapshot.hasData) {
-                                //           return const Center(child: Text('0', textAlign: TextAlign.center));
-                                //         } else {
-                                //           final count = snapshot.data!.docs.length;
-                                //           return Center(child: Text(count.toString(), textAlign: TextAlign.center));
-                                //         }
-                                //       },
-                                //     ),
-                                //   ),
-                                //   expanded: true,
-                                //   align: TextAlign.center,
-                                // ),
+                                // Reminder Note
+                                bodyCell(
+                                  Text(
+                                    user.reminderNote != null &&
+                                            user.reminderNote!.isNotEmpty
+                                        ? user.reminderNote!
+                                        : 'No Reminder',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  expanded: true,
+                                ),
+
+                                // Actions
+                                bodyCell(
+                                    Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          if (isBirthday)
+                                            IconButton(
+                                              tooltip: 'Send birthday wish',
+                                              iconSize: 18,
+                                              icon: const FaIcon(
+                                                FontAwesomeIcons.birthdayCake,
+                                                color: Colors.pinkAccent,
+                                              ),
+                                              onPressed: () =>
+                                                  _showBirthdayWishDialog(
+                                                      context, user),
+                                            ),
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.event_note_outlined,
+                                              color: Colors.blue,
+                                            ),
+                                            tooltip: 'Note & Follow-up',
+                                            onPressed: () =>
+                                                _onReminderFollowUp(user),
+                                          ),
+                                          IconButton(
+                                              icon: FaIcon(
+                                                FontAwesomeIcons.whatsapp,
+                                                size: 18,
+                                                color: user.phone != "" &&
+                                                        user.phone != null
+                                                    ? Colors.green
+                                                    : Colors.grey,
+                                              ),
+                                              tooltip: 'Whatsapp',
+                                              onPressed: user.phone != "" &&
+                                                      user.phone != null
+                                                  ? () => _openWhatsApp(
+                                                      user.phone!,
+                                                      'Hi ${user.firstName}, ...')
+                                                  : null),
+                                        ]),
+                                    expanded: true)
                               ],
                             ),
                           ),
@@ -1114,6 +1362,197 @@ class _UsersScreenState extends State<UsersScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildAssignDropdown(UserModel user,
+      DashboardProvider dashboardProvider, BuildContext context) {
+    if (dashboardProvider.assignees.isEmpty) {
+      dashboardProvider.fetchAssignees();
+    }
+
+    // deduplicate by id to prevent DropdownButton assertion errors
+    final seen = <String>{};
+    final List<UserModel> assignees = dashboardProvider.assignees
+        .where((a) => seen.add(a.id))
+        .toList();
+    final List<DropdownMenuItem<String>> items = [];
+
+    items.add(const DropdownMenuItem<String>(
+      value: '',
+      child: Text(
+        'Unassign',
+        style: TextStyle(fontSize: 12),
+      ),
+    ));
+
+    for (final a in assignees) {
+      final label = '${a.firstName} ${a.lastName}'.trim().isNotEmpty
+          ? '${a.firstName} ${a.lastName}'
+          : (a.email ?? '');
+      items.add(
+        DropdownMenuItem<String>(
+          value: a.id,
+          child: Text(
+            '$label (${a.role})',
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      );
+    }
+
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        hint: const Text(
+          "Assign To",
+          style: TextStyle(fontSize: 12),
+        ),
+        isExpanded: true,
+        value: user.assignTo ?? '',
+        onChanged: (value) async {
+          try {
+            if (value == null || value.isEmpty) {
+              await dashboardProvider.assignUserToAssignee(user.id, null);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Unassigned successfully')),
+              );
+            } else {
+              final selected = assignees.firstWhere((a) => a.id == value);
+              await dashboardProvider.assignUserToAssignee(user.id, selected);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                    content: Text(
+                        'Assigned to ${selected.firstName} ${selected.lastName}')),
+              );
+            }
+          } catch (e) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Failed to assign: $e')),
+            );
+          }
+        },
+        items: items,
+      ),
+    );
+  }
+
+  Future<void> _openWhatsApp(String phone, String message) async {
+    final encoded = Uri.encodeComponent(message);
+    final sanitizedPhone = phone.replaceAll(RegExp(r'\D'), '');
+    final uri = Uri.parse('https://wa.me/$sanitizedPhone?text=$encoded');
+    if (await canLaunchUrl(uri))
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    else
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open WhatsApp')));
+  }
+
+  void _openCalendar(
+      DateTime followUpDate, String leadName, String? phone, String note) {
+    final start = followUpDate
+            .toUtc()
+            .toIso8601String()
+            .replaceAll('-', '')
+            .replaceAll(':', '')
+            .split('.')
+            .first +
+        'Z';
+    final end = followUpDate
+            .add(const Duration(hours: 1))
+            .toUtc()
+            .toIso8601String()
+            .replaceAll('-', '')
+            .replaceAll(':', '')
+            .split('.')
+            .first +
+        'Z';
+    final details = Uri.encodeComponent('Phone: $phone\n\nNote:\n$note');
+    final url = Uri.parse(
+      'https://calendar.google.com/calendar/r/eventedit'
+      '?text=Follow+Up+with+${Uri.encodeComponent(leadName)}'
+      '&dates=$start/$end'
+      '&details=$details',
+    );
+    launchUrl(url, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _onReminderFollowUp(UserModel user) async {
+    final noteCtrl = TextEditingController(text: user.reminderNote ?? '');
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Add Reminder for ${user.firstName} ${user.lastName}'),
+        content: TextField(
+          controller: noteCtrl,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'Reminder Note',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Save & Schedule'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true) return;
+    final reminderText = noteCtrl.text.trim();
+    if (reminderText.isEmpty) return;
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.id)
+          .update({'reminderNote': reminderText});
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reminder saved successfully')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error saving reminder: $e')),
+      );
+      return;
+    }
+
+    final now = DateTime.now();
+    final followUpDate = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: now,
+      lastDate: DateTime(now.year + 2),
+    );
+    if (followUpDate == null) return;
+
+    final followUpTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+    if (followUpTime == null) return;
+
+    final scheduledDate = DateTime(
+      followUpDate.year,
+      followUpDate.month,
+      followUpDate.day,
+      followUpTime.hour,
+      followUpTime.minute,
+    );
+
+    _openCalendar(
+      scheduledDate,
+      '${user.firstName} ${user.lastName}',
+      user.phone,
+      reminderText,
     );
   }
 
@@ -1281,96 +1720,6 @@ class _UsersScreenState extends State<UsersScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildStatusDropdown(UserModel user, BuildContext context) {
-    final List<String> options = [
-      "View Profile",
-      "Send Follow-Up Email",
-      "Schedule Zoom Invite",
-      "Update Stage (Lead, Engaged, Billing)",
-      "Add Note",
-      "Mark as Billing Ready"
-    ];
-
-    String? lastSelectedAction;
-    if (user.notes != null && user.notes!.isNotEmpty) {
-      user.notes!.sort((a, b) {
-        final ta = (a['timestamp'] as Timestamp?)?.toDate() ?? DateTime(2000);
-        final tb = (b['timestamp'] as Timestamp?)?.toDate() ?? DateTime(2000);
-        return tb.compareTo(ta);
-      });
-      lastSelectedAction = user.notes!.first['action'];
-    }
-
-    return DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        hint: const Text(
-          "Select Action",
-          style: TextStyle(fontSize: 12),
-        ),
-        isExpanded: true,
-        onChanged: (value) {
-          if (value != null) {
-            _showNotePopup(context, user.id, value);
-          }
-        },
-        value: lastSelectedAction,
-        items: options.map((String action) {
-          return DropdownMenuItem<String>(
-            value: action,
-            child: Text(
-              action,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  void _showNotePopup(
-      BuildContext context, String userId, String selectedAction) {
-    final TextEditingController _noteController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text('Note for $selectedAction'),
-          content: TextField(
-            controller: _noteController,
-            decoration: const InputDecoration(hintText: "Enter your note here"),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final newNote = {
-                  'note': _noteController.text.trim(),
-                  'action': selectedAction,
-                  'timestamp': Timestamp.now(),
-                };
-
-                await FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(userId)
-                    .update({
-                  'notes': FieldValue.arrayUnion([newNote]),
-                });
-
-                Navigator.pop(context);
-              },
-              child: const Text('Submit'),
-            ),
-          ],
-        );
-      },
     );
   }
 

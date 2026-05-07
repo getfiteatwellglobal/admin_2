@@ -179,7 +179,7 @@ class OnboardingProvider extends ChangeNotifier {
 
   // User selections
   String? selectedEthnicity;
-  String? selectedCity = "Mumbai";
+  String? selectedCity = "USA";
   String? selectedGender;
 
   // Multi-selection preferences

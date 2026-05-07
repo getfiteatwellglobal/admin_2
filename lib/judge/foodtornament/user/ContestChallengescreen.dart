@@ -64,7 +64,7 @@ class _ContestantChallengeScreenState extends State<ContestantChallengeScreen> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black,
+                      color: Colors.black,    
                     ),
                   ),
                   SizedBox(height: 8),

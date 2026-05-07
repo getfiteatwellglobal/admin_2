@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:gitfit_admin/presentation/super_admin/Workers_working_hours/admin_dashboard.dart';
 import 'package:gitfit_admin/presentation/super_admin/admin_create_meals/admin_create_meal_plan_screen.dart';
 import 'package:gitfit_admin/presentation/super_admin/auth/auth_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/classses/Class.dart';
 import 'package:gitfit_admin/presentation/super_admin/coupons/create_coupon_screen.dart';
+import 'package:gitfit_admin/presentation/super_admin/create_challenge/challenge_admin_screen.dart';
 import 'package:gitfit_admin/presentation/super_admin/dashboard/dashboard_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/groups/admin_groups_home_screen.dart';
 import 'package:gitfit_admin/presentation/super_admin/leads%20list/leads_page.dart';
@@ -18,6 +20,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../insurance/admin_insurance_screen.dart';
+import '../journeys/journey_provider.dart';
+import '../journeys/journeys_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -44,59 +48,68 @@ class DashboardScreen extends StatelessWidget {
         }
 
         return Scaffold(
-          drawer: isMobileOrTablet ? Drawer(child: _buildSidebar(context, dashboardProvider, authProvider, isMobileOrTablet)) : null,
+          drawer: isMobileOrTablet
+              ? Drawer(
+                  child: _buildSidebar(context, dashboardProvider, authProvider,
+                      isMobileOrTablet))
+              : null,
           appBar: isMobileOrTablet
               ? AppBar(
-            title: Text(_getHeaderTitle(dashboardProvider)),
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-            elevation: 1,
-          )
+                  title: Text(_getHeaderTitle(dashboardProvider)),
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                  elevation: 1,
+                )
               : null,
           body: isMobileOrTablet
               ? Column(
-            children: [
-              _buildHeader(context, dashboardProvider),
-              Expanded(
-                child: dashboardProvider
-                    .screens[dashboardProvider.selectScreenIndex]
-                    .animate()
-                    .fadeIn(duration: const Duration(milliseconds: 300))
-                    .slideX(begin: 0.2, end: 0),
-              ),
-            ],
-          )
+                  children: [
+                    _buildHeader(context, dashboardProvider),
+                    Expanded(
+                      child: dashboardProvider
+                          .screens[dashboardProvider.selectScreenIndex]
+                          .animate()
+                          .fadeIn(duration: const Duration(milliseconds: 300))
+                          .slideX(begin: 0.2, end: 0),
+                    ),
+                  ],
+                )
               : Row(
-            children: [
-              _buildSidebar(context, dashboardProvider, authProvider,isMobileOrTablet),
-              Expanded(
-                flex: 5,
-                child: Container(
-                  color: Colors.grey[100],
-                  child: Column(
-                    children: [
-                      _buildHeader(context, dashboardProvider),
-                      Expanded(
-                        child: dashboardProvider
-                            .screens[dashboardProvider.selectScreenIndex]
-                            .animate()
-                            .fadeIn(
-                            duration: const Duration(milliseconds: 300))
-                            .slideX(begin: 0.2, end: 0),
+                  children: [
+                    _buildSidebar(context, dashboardProvider, authProvider,
+                        isMobileOrTablet),
+                    Expanded(
+                      flex: 5,
+                      child: Container(
+                        color: Colors.grey[100],
+                        child: Column(
+                          children: [
+                            _buildHeader(context, dashboardProvider),
+                            Expanded(
+                              child: dashboardProvider
+                                  .screens[dashboardProvider.selectScreenIndex]
+                                  .animate()
+                                  .fadeIn(
+                                      duration:
+                                          const Duration(milliseconds: 300))
+                                  .slideX(begin: 0.2, end: 0),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         );
       },
     );
   }
 
-  Widget _buildSidebar(BuildContext context,
-      DashboardProvider dashboardProvider, FireAuthProvider authProvider, bool isMobile) {
+  Widget _buildSidebar(
+      BuildContext context,
+      DashboardProvider dashboardProvider,
+      FireAuthProvider authProvider,
+      bool isMobile) {
     return Container(
       width: 280,
       decoration: BoxDecoration(
@@ -132,7 +145,10 @@ class DashboardScreen extends StatelessWidget {
               color: Colors.white,
               shape: BoxShape.circle,
             ),
-            child: Image.asset('assets/logo.png', height: 90,),
+            child: Image.asset(
+              'assets/logo.png',
+              height: 90,
+            ),
           ),
           const SizedBox(height: 12),
           Text(
@@ -148,8 +164,8 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNavigationMenu(
-      BuildContext context, DashboardProvider dashboardProvider, bool isMobile) {
+  Widget _buildNavigationMenu(BuildContext context,
+      DashboardProvider dashboardProvider, bool isMobile) {
     return Column(
       children: [
         _buildNavItem(
@@ -159,11 +175,45 @@ class DashboardScreen extends StatelessWidget {
           isSelected: dashboardProvider.isUserScreen,
           onTap: () {
             dashboardProvider.setUserScreen(true);
-            if(isMobile) {
+            if (isMobile) {
               Navigator.of(context).pop();
             }
           },
           badgeCount: dashboardProvider.users.length,
+        ),
+        _buildNavItem(
+          context: context,
+          icon: Icons.create_new_folder,
+          label: 'Create Challenge',
+          isSelected: false,
+          onTap: () {
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => ChallengeAdminScreen()));
+            // dashboardProvider.setUserScreen(true);
+            // if(isMobile) {
+            //   Navigator.of(context).pop();
+            // }
+          },
+          // badgeCount: dashboardProvider.users.length,
+        ),
+        _buildNavItem(
+          context: context,
+          icon: Icons.work_history_outlined,
+          label: 'Working Hours',
+          isSelected: false,
+          onTap: () {
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => AdminUserAvailabilityScreen()));
+            // dashboardProvider.setUserScreen(true);
+            // if(isMobile) {
+            //   Navigator.of(context).pop();
+            // }
+          },
+          // badgeCount: dashboardProvider.users.length,
         ),
         _buildNavItem(
           context: context,
@@ -172,19 +222,19 @@ class DashboardScreen extends StatelessWidget {
           isSelected: dashboardProvider.isRecipeScreen,
           onTap: () {
             dashboardProvider.setRecipeScreen(true);
-            if(isMobile) {
+            if (isMobile) {
               Navigator.of(context).pop();
             }
           },
         ),
         _buildNavItem(
-          context: context,
-          icon: Icons.event,
-          label: 'Event',
-          isSelected: dashboardProvider.isEventScreen,
-          onTap: () => null
-              // dashboardProvider.setRecipeScreen(true),
-        ),
+            context: context,
+            icon: Icons.event,
+            label: 'Event',
+            isSelected: dashboardProvider.isEventScreen,
+            onTap: () => null
+            // dashboardProvider.setRecipeScreen(true),
+            ),
         _buildNavItem(
             context: context,
             icon: Icons.class_,
@@ -192,11 +242,10 @@ class DashboardScreen extends StatelessWidget {
             isSelected: dashboardProvider.isClassScreen,
             onTap: () {
               dashboardProvider.setClassScreen(true);
-              if(isMobile) {
+              if (isMobile) {
                 Navigator.of(context).pop();
               }
-            }
-        ),
+            }),
         _buildNavItem(
             context: context,
             icon: Icons.event,
@@ -204,17 +253,19 @@ class DashboardScreen extends StatelessWidget {
             isSelected: dashboardProvider.isTournamentScreen,
             onTap: () {
               dashboardProvider.setTournamentScreen(true);
-              if(isMobile) {
+              if (isMobile) {
                 Navigator.of(context).pop();
               }
-            }
-        ),
+            }),
         _buildNavItem(
           context: context,
           icon: Icons.insights_rounded,
           label: 'Analytics',
-          isSelected: false,
-          onTap: () {},
+          isSelected: dashboardProvider.isAnalyticsScreen,
+          onTap: () {
+            dashboardProvider.setAnalyticsScreen(true);
+            if (isMobile) Navigator.of(context).pop();
+          },
         ),
         _buildNavItem(
           context: context,
@@ -222,7 +273,8 @@ class DashboardScreen extends StatelessWidget {
           label: 'Leads List',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => LeadsPage()));
+            Navigator.push(
+                context, MaterialPageRoute(builder: (context) => LeadsPage()));
           },
         ),
         _buildNavItem(
@@ -231,7 +283,8 @@ class DashboardScreen extends StatelessWidget {
           label: 'Venue List',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => DisplayData()));
+            Navigator.push(context,
+                MaterialPageRoute(builder: (context) => DisplayData()));
           },
         ),
         _buildNavItem(
@@ -240,7 +293,10 @@ class DashboardScreen extends StatelessWidget {
           label: 'Tasks',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => SuperAdminCompletedTasksScreen()));
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => SuperAdminCompletedTasksScreen()));
           },
         ),
         _buildNavItem(
@@ -249,7 +305,8 @@ class DashboardScreen extends StatelessWidget {
           label: 'Upload Data',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => UploadGroupData()));
+            Navigator.push(context,
+                MaterialPageRoute(builder: (context) => UploadGroupData()));
           },
         ),
         _buildNavItem(
@@ -258,7 +315,10 @@ class DashboardScreen extends StatelessWidget {
           label: 'Groups',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => AdminGroupsHomeScreen()));
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => AdminGroupsHomeScreen()));
           },
         ),
         _buildNavItem(
@@ -267,7 +327,10 @@ class DashboardScreen extends StatelessWidget {
           label: 'Insurance',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => AdminInsuranceScreen()));
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => AdminInsuranceScreen()));
           },
         ),
         _buildNavItem(
@@ -276,7 +339,8 @@ class DashboardScreen extends StatelessWidget {
           label: 'Coupons',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => CreateCouponScreen()));
+            Navigator.push(context,
+                MaterialPageRoute(builder: (context) => CreateCouponScreen()));
           },
         ),
         _buildNavItem(
@@ -285,16 +349,39 @@ class DashboardScreen extends StatelessWidget {
           label: 'Create Meal Plan',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => AdminCreateMealPlanScreen()));
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => AdminCreateMealPlanScreen()));
           },
         ),
         _buildNavItem(
           context: context,
           icon: Icons.fitness_center,
-          label: 'Manage Workouts',
+          label: 'Workout Plans',
           isSelected: false,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => AdminCreateWorkoutScreen()));
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => AdminCreateWorkoutScreen()));
+          },
+        ),
+        _buildNavItem(
+          context: context,
+          icon: Icons.explore_rounded,
+          label: 'Goals & Journeys',
+          isSelected: false,
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ChangeNotifierProvider(
+                  create: (_) => JourneyProvider(),
+                  child: const JourneysScreen(),
+                ),
+              ),
+            );
           },
         ),
         _buildNavItem(
@@ -330,15 +417,13 @@ class DashboardScreen extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               color: isSelected ? Colors.grey.shade50 : Colors.transparent,
-              border:
-                  isSelected ? Border.all(color: Colors.black) : null,
+              border: isSelected ? Border.all(color: Colors.black) : null,
             ),
             child: Row(
               children: [
                 Icon(
                   icon,
-                  color:
-                      isSelected ? Colors.black : Colors.grey.shade600,
+                  color: isSelected ? Colors.black : Colors.grey.shade600,
                   size: 24,
                 ),
                 const SizedBox(width: 12),
@@ -347,9 +432,7 @@ class DashboardScreen extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected
-                        ? Colors.black
-                        : Colors.grey.shade600,
+                    color: isSelected ? Colors.black : Colors.grey.shade600,
                   ),
                 ),
                 const Spacer(),
@@ -388,7 +471,8 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileSection(BuildContext context, FireAuthProvider authProvider, DashboardProvider dashboardProvider) {
+  Widget _buildProfileSection(BuildContext context,
+      FireAuthProvider authProvider, DashboardProvider dashboardProvider) {
     return Container(
       padding: const EdgeInsets.all(16),
       margin: const EdgeInsets.all(12),
@@ -446,8 +530,7 @@ class DashboardScreen extends StatelessWidget {
               debugPrint("Logout Button Pressed");
               // Implement logout
               var result = await authProvider.logout();
-               Navigator.pushReplacementNamed(
-                                  context, '/');
+              Navigator.pushReplacementNamed(context, '/');
             },
             tooltip: 'Logout',
             color: Colors.grey.shade700,
@@ -502,6 +585,7 @@ class DashboardScreen extends StatelessWidget {
   String _getHeaderTitle(DashboardProvider dashboardProvider) {
     if (dashboardProvider.isUserScreen) return "User Management";
     if (dashboardProvider.isRecipeScreen) return "Recipe Management";
+    if (dashboardProvider.isAnalyticsScreen) return "Analytics";
     return "Dashboard";
   }
 
@@ -511,6 +595,9 @@ class DashboardScreen extends StatelessWidget {
     }
     if (dashboardProvider.isRecipeScreen) {
       return "Manage your recipes collection";
+    }
+    if (dashboardProvider.isAnalyticsScreen) {
+      return "User behaviour, screen time & engagement insights";
     }
     return "Welcome to your dashboard";
   }

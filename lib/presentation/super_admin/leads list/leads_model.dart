@@ -12,6 +12,12 @@ class Lead {
   bool isUser;
   String assignedTo;
   String note;
+  String? source;
+  String? campaign;
+  String? assignedName;
+  String? university;
+  String? school;
+  String? company;
 
   Lead({
     required this.id,
@@ -25,6 +31,12 @@ class Lead {
     this.isUser = false,
     this.assignedTo = '',
     this.note = '',
+    this.source,
+    this.campaign,
+    this.assignedName,
+    this.university,
+    this.school,
+    this.company,
   });
 
   Map<String, dynamic> toMap() => {
@@ -38,6 +50,12 @@ class Lead {
     'isUser': isUser,
     'assignedTo': assignedTo,
     'note': note,
+    'source': source,
+    'campaign': campaign,
+    'assignedName': assignedName,
+    'university': university,
+    'school': school,
+    'company': company,
   };
 
   /// Defensive factory: coerce arrays / JSArray -> String, parse timestamps safely.
@@ -74,6 +92,12 @@ class Lead {
       isUser: data['isUser'] == true,
       assignedTo: _asString(data['assignedTo']),
       note: _asString(data['note']),
+      source: _asString(data['source']).isEmpty ? null : _asString(data['source']),
+      campaign: _asString(data['campaign']).isEmpty ? null : _asString(data['campaign']),
+      assignedName: _asString(data['assignedName']),
+      university: _asString(data['university']).isEmpty ? null : _asString(data['university']),
+      school: _asString(data['school']).isEmpty ? null : _asString(data['school']),
+      company: _asString(data['company']).isEmpty ? null : _asString(data['company']),
     );
   }
 }

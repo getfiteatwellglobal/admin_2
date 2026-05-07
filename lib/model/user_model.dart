@@ -21,6 +21,10 @@ class UserModel {
   String? ethnicity;
   String? universityName;
   String? fcmToken;
+  String? reminderNote;
+  String? assignTo;
+  String? assignedName;
+  String? assignedRole;
 
   UserModel({
     required this.id,
@@ -43,6 +47,10 @@ class UserModel {
     this.ethnicity,
     this.universityName,
     this.fcmToken,
+    this.reminderNote,
+    this.assignTo,
+    this.assignedName,
+    this.assignedRole,
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
@@ -70,7 +78,10 @@ class UserModel {
       ethnicity: data['ethnicity'] as String?,
       universityName: data['universityName'] as String?,
       fcmToken: data['fcmtoken'] as String?,
+      reminderNote: data['reminderNote'] as String?,
+      assignTo: data['assignTo'] as String?,
+      assignedName: data['assignedName'] as String?,
+      assignedRole: data['assignedRole'] as String?,
     );
   }
 }
-

@@ -205,7 +205,6 @@ class _ActivityTrackingScreenState extends State<ActivityTrackingScreen> {
               isSmall: isSmallScreen,
             ),
             SizedBox(height: 12),
-
             // Calories Consumed Card
             _buildCompactCard(
               context: context,

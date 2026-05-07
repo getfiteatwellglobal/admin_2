@@ -322,7 +322,14 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                       Expanded(child: _InfoCard(title: 'University Name', child: Text(universityName))),
                   ],
                 ),
-
+                const SizedBox(height: 12,),
+                Row(
+                  children: [
+                    Expanded(child: _InfoCard(title: 'Phone', child: Text(phone))),
+                    if(universityName != null && universityName.isNotEmpty)
+                      Expanded(child: _InfoCard(title: 'University Name', child: Text(universityName))),
+                  ],
+                ),
                 const SizedBox(height: 12),
 
                 // NOTES (latest only + view all)

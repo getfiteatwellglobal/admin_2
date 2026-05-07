@@ -1,11 +1,10 @@
-import 'dart:convert';
-import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gitfit_admin/model/user_model.dart';
+import 'package:gitfit_admin/notification/notification.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/foundation.dart';
 
 class DashboardProvider with ChangeNotifier {
   bool isUserScreen = true;
@@ -14,7 +13,10 @@ class DashboardProvider with ChangeNotifier {
   bool isEventScreen = false;
   bool isClassScreen = false;
   bool isTournamentScreen = false;
+  bool isAnalyticsScreen = false;
   int selectScreenIndex = 0;
+  String _searchQuery = '';
+  final Map<String, String> _searchIndex = {};
 
   final List<Widget> screens;
   List<UserModel> users = [];
@@ -22,6 +24,8 @@ class DashboardProvider with ChangeNotifier {
   UserModel? currentUser;
   List<String> universityList = [];
   Map<String, int> userStreaks = {};
+
+  List<UserModel> assignees = [];
 
   DashboardProvider({required this.screens});
 
@@ -32,6 +36,7 @@ class DashboardProvider with ChangeNotifier {
     isClassScreen = false;
     isEventScreen = false;
     isTournamentScreen = false;
+    isAnalyticsScreen = false;
     notifyListeners();
   }
 
@@ -42,6 +47,7 @@ class DashboardProvider with ChangeNotifier {
     isClassScreen = false;
     isEventScreen = false;
     isTournamentScreen = false;
+    isAnalyticsScreen = false;
     notifyListeners();
   }
 
@@ -52,6 +58,7 @@ class DashboardProvider with ChangeNotifier {
     isRecipeScreen = false;
     isEventScreen = false;
     isTournamentScreen = false;
+    isAnalyticsScreen = false;
     notifyListeners();
   }
 
@@ -62,9 +69,52 @@ class DashboardProvider with ChangeNotifier {
     isClassScreen = false;
     isRecipeScreen = false;
     isEventScreen = false;
+    isAnalyticsScreen = false;
     notifyListeners();
   }
 
+  void setAnalyticsScreen(bool value) {
+    selectScreenIndex = 4;
+    isAnalyticsScreen = value;
+    isUserScreen = false;
+    isClassScreen = false;
+    isRecipeScreen = false;
+    isEventScreen = false;
+    isTournamentScreen = false;
+    notifyListeners();
+  }
+
+  void _buildSearchIndex() {
+    _searchIndex.clear();
+    for (final u in users) {
+      final name = '${u.firstName ?? ''} ${u.lastName ?? ''}';
+      final email = u.email ?? '';
+      final phone = u.phone ?? '';
+      final searchable = '$name $email $phone'.trim().toLowerCase();
+      _searchIndex[u.id] = searchable;
+    }
+  }
+
+  void searchUsers(String query) {
+    _searchQuery = (query ?? '').trim();
+    _applyFiltersAndSearch();
+  }
+
+  void _buildSearchIndexIfNeeded() {
+    if (_searchIndex.length != users.length) {
+      _buildSearchIndex();
+    }
+  }
+
+  void _updateSearchIndexForUser(UserModel u) {
+    final name = '${u.firstName ?? ''} ${u.lastName ?? ''}';
+    final email = u.email ?? '';
+    final phone = u.phone ?? '';
+    final searchable = '$name $email $phone'.trim().toLowerCase();
+    _searchIndex[u.id] = searchable;
+  }
+
+  // ---------- Static option lists ----------
   List<String> occupationList = [
     'Airline',
     'Banker',
@@ -150,6 +200,8 @@ class DashboardProvider with ChangeNotifier {
   List<String>? _activeSelectedCultureFlags;
   List<String>? _activeSelectedUniversities;
 
+  List<String>? _activeSelectedAssignees;
+
   int calculateAge(String? birthDate) {
     if (birthDate == null || birthDate.isEmpty) return -1;
 
@@ -199,7 +251,7 @@ class DashboardProvider with ChangeNotifier {
       universityList = universities.toList()..sort();
       notifyListeners();
     } catch (e) {
-      print("Error loading universities from users: $e");
+      debugPrint("Error loading universities from users: $e");
     }
   }
 
@@ -217,7 +269,6 @@ class DashboardProvider with ChangeNotifier {
         try {
           date = DateTime.parse(str);
         } catch (_) {
-
           final formats = [
             'dd-MM-yyyy',
             'MM-dd-yyyy',
@@ -265,6 +316,7 @@ class DashboardProvider with ChangeNotifier {
     List<String>? selectedDietaryPreferences,
     List<String>? selectedCultureFlags,
     List<String>? selectedUniversities,
+    List<String>? selectedAssignees, // <-- new
   }) {
     _activeSelectedLocation = selectedLocation;
     _activeSelectedRoles = selectedRoles;
@@ -276,6 +328,9 @@ class DashboardProvider with ChangeNotifier {
     _activeSelectedCultureFlags = selectedCultureFlags;
     _activeSelectedUniversities = selectedUniversities;
 
+    // new assigned filter
+    _activeSelectedAssignees = selectedAssignees;
+
     filteredUsers = users.where((user) => _matchesFilter(user)).toList();
 
     filteredUsers.sort((a, b) {
@@ -285,6 +340,7 @@ class DashboardProvider with ChangeNotifier {
       return aBirthday ? -1 : 1;
     });
 
+    _applyFiltersAndSearch();
     notifyListeners();
   }
 
@@ -298,6 +354,7 @@ class DashboardProvider with ChangeNotifier {
     _activeSelectedDietaryPreferences = null;
     _activeSelectedCultureFlags = null;
     _activeSelectedUniversities = null;
+    _activeSelectedAssignees = null;
 
     filteredUsers = List<UserModel>.from(users);
 
@@ -307,6 +364,7 @@ class DashboardProvider with ChangeNotifier {
       if (aBirthday == bBirthday) return 0;
       return aBirthday ? -1 : 1;
     });
+    _applyFiltersAndSearch();
     notifyListeners();
   }
 
@@ -314,6 +372,11 @@ class DashboardProvider with ChangeNotifier {
     final roleMatch = _activeSelectedRoles == null ||
         _activeSelectedRoles!.isEmpty ||
         _activeSelectedRoles!.contains(user.role);
+
+    final assignedMatch = _activeSelectedAssignees == null ||
+        _activeSelectedAssignees!.isEmpty ||
+        (_activeSelectedAssignees!.contains('UNASSIGNED') && (user.assignTo == null || user.assignTo!.isEmpty)) ||
+        (user.assignTo != null && _activeSelectedAssignees!.contains(user.assignTo));
 
     final locationMatch =
         (_activeSelectedLocation == null || _activeSelectedLocation!.isEmpty) ||
@@ -389,6 +452,7 @@ class DashboardProvider with ChangeNotifier {
             _activeSelectedUniversities!.contains(user.universityName));
 
     return roleMatch &&
+        assignedMatch &&
         statusMatch &&
         engagementMatch &&
         locationMatch &&
@@ -415,7 +479,8 @@ class DashboardProvider with ChangeNotifier {
         _activeSelectedAgeGroups != null ||
         _activeSelectedDietaryPreferences != null ||
         _activeSelectedCultureFlags != null ||
-        _activeSelectedUniversities != null;
+        _activeSelectedUniversities != null ||
+        _activeSelectedAssignees != null;
 
     if (!hasActiveFilter) {
       final fIdx = filteredUsers.indexWhere((u) => u.id == updated.id);
@@ -431,6 +496,8 @@ class DashboardProvider with ChangeNotifier {
         if (aBirthday == bBirthday) return 0;
         return aBirthday ? -1 : 1;
       });
+      _updateSearchIndexForUser(updated);
+      _applyFiltersAndSearch();
       notifyListeners();
       return;
     }
@@ -462,7 +529,11 @@ class DashboardProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool _listeningToRewards = false;
+
   void listenToRewards() {
+    if (_listeningToRewards) return;
+    _listeningToRewards = true;
     FirebaseFirestore.instance.collection('rewards').snapshots().listen(
           (querySnapshot) {
         final Map<String, int> streakMap = {};
@@ -481,7 +552,7 @@ class DashboardProvider with ChangeNotifier {
         notifyListeners();
       },
       onError: (error) {
-        print("Error listening to rewards: $error");
+        debugPrint("Error listening to rewards: $error");
       },
     );
   }
@@ -504,6 +575,7 @@ class DashboardProvider with ChangeNotifier {
   }
 
   void listenToUsers() {
+    listenToRewards();
     FirebaseFirestore.instance.collection('users').snapshots().listen(
           (querySnapshot) {
         for (final change in querySnapshot.docChanges) {
@@ -521,7 +593,8 @@ class DashboardProvider with ChangeNotifier {
                   _activeSelectedAgeGroups == null &&
                   _activeSelectedDietaryPreferences == null &&
                   _activeSelectedCultureFlags == null &&
-                  _activeSelectedUniversities == null) {
+                  _activeSelectedUniversities == null &&
+                  _activeSelectedAssignees == null) {
                 filteredUsers.add(updatedUser);
               } else {
                 if (_matchesFilter(updatedUser)) {
@@ -535,23 +608,126 @@ class DashboardProvider with ChangeNotifier {
               filteredUsers.removeWhere((u) => u.id == doc.id);
             }
           } catch (e, st) {
-            print("Error processing user change: $e\n$st");
+            debugPrint("Error processing user change: $e\n$st");
           }
         }
 
-        listenToRewards();
+        _buildSearchIndex();
+
+        _applyFiltersAndSearch();
 
         isLoadingUsers = false;
         notifyListeners();
       },
       onError: (error) {
-        print("Error listening to users: $error");
+        debugPrint("Error listening to users: $error");
       },
     );
   }
 
   void setSelectedUser(UserModel user) {
     currentUser = user;
+    notifyListeners();
+  }
+
+  bool _fetchingAssignees = false;
+
+  Future<void> fetchAssignees() async {
+    if (_fetchingAssignees) return;
+    _fetchingAssignees = true;
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('role', whereIn: ['Coach', 'Practitioner'])
+          .get();
+
+      final seen = <String>{};
+      assignees = [];
+      assignees = snapshot.docs
+          .map((d) => UserModel.fromFirestore(d))
+          .where((u) => seen.add(u.id))
+          .toList();
+      assignees.sort((a, b) =>
+          (a.firstName + a.lastName).toLowerCase().compareTo((b.firstName + b.lastName).toLowerCase()));
+      notifyListeners();
+    } catch (e, st) {
+      debugPrint('fetchAssignees error: $e\n$st');
+      try {
+        final coachSnap = await FirebaseFirestore.instance.collection('users').where('role', isEqualTo: 'Coach').get();
+        final pracSnap = await FirebaseFirestore.instance.collection('users').where('role', isEqualTo: 'Practitioner').get();
+        final combined = [
+          ...coachSnap.docs.map((d) => UserModel.fromFirestore(d)),
+          ...pracSnap.docs.map((d) => UserModel.fromFirestore(d)),
+        ];
+        final seen = <String>{};
+        assignees = combined.where((u) => seen.add(u.id)).toList();
+        assignees.sort((a, b) =>
+            (a.firstName + a.lastName).toLowerCase().compareTo((b.firstName + b.lastName).toLowerCase()));
+        notifyListeners();
+      } catch (e2) {
+        debugPrint('fetchAssignees fallback error: $e2');
+      }
+    } finally {
+      _fetchingAssignees = false;
+    }
+  }
+
+  Future<void> assignUserToAssignee(String userId, UserModel? assignee) async {
+    try {
+      final docRef = FirebaseFirestore.instance.collection('users').doc(userId);
+
+      final idx = users.indexWhere((u) => u.id == userId);
+      if (idx >= 0) {
+        users[idx].assignTo = assignee?.id;
+        users[idx].assignedName = assignee != null ? '${assignee.firstName} ${assignee.lastName}'.trim() : null;
+        users[idx].assignedRole = assignee?.role;
+        _updateSearchIndexForUser(users[idx]);
+        _applyFiltersAndSearch();
+        notifyListeners();
+      }
+
+      final updateData = <String, dynamic>{};
+      if (assignee != null) {
+        updateData['assignTo'] = assignee.id;
+        updateData['assignedName'] = '${assignee.firstName} ${assignee.lastName}'.trim();
+        updateData['assignedRole'] = assignee.role ?? 'Coach';
+      } else {
+        // unassign: remove fields
+        updateData['assignTo'] = FieldValue.delete();
+        updateData['assignedName'] = FieldValue.delete();
+        updateData['assignedRole'] = FieldValue.delete();
+      }
+
+      await docRef.update(updateData);
+    } catch (e, st) {
+      debugPrint('assignUserToAssignee error: $e\n$st');
+      // on error, re-sync by reloading that user doc
+      try {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(userId).get();
+        final updated = UserModel.fromFirestore(doc);
+        onUserUpdated(updated);
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  void _applyFiltersAndSearch() {
+    final q = _searchQuery;
+    Iterable<UserModel> list = filteredUsers;
+
+    if (filteredUsers.isEmpty && users.isNotEmpty) {
+      list = users;
+    }
+
+    if (q.isNotEmpty) {
+      final qq = q.toLowerCase();
+      list = list.where((u) {
+        final text = _searchIndex[u.id] ?? '';
+        return text.contains(qq);
+      }).toList();
+    }
+
+    filteredUsers = list.toList();
     notifyListeners();
   }
 }

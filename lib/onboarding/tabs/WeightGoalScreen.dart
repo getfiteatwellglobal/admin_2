@@ -78,7 +78,7 @@ class WeightGoalScreen extends StatelessWidget {
                       color: isSelected ? Colors.white : Colors.green,
                       fontWeight: FontWeight.w600,
                     ),
-                    shape: StadiumBorder(
+                    shape: const StadiumBorder(
                       side: BorderSide(color: Colors.green),
                     ),
                   );

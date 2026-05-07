@@ -6,8 +6,10 @@ import 'package:gitfit_admin/comingsoon/recipes_screen.dart';
 import 'package:gitfit_admin/daily_polls/create_daily_polls.dart';
 import 'package:gitfit_admin/firebase_options.dart';
 import 'package:gitfit_admin/groups/Group_Home_Screen.dart';
+import 'package:gitfit_admin/presentation/super_admin/analytics/analytics_screen.dart';
 import 'package:gitfit_admin/presentation/super_admin/auth/auth_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/classses/Class.dart';
+import 'package:gitfit_admin/presentation/super_admin/create_challenge/ChallengeProvider/create_challenge_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/leads%20list/leads_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/meals_data/meal_provider.dart';
 import 'package:gitfit_admin/presentation/super_admin/tornaments/tornaments.dart';
@@ -58,6 +60,7 @@ void main() async {
     const RecipeScreen(),
     const Class_screenn(),
     const Tornaments(),
+    const AnalyticsScreen(),
   ];
 
   runApp(
@@ -73,6 +76,8 @@ void main() async {
       ],
       child: MultiProvider(
         providers: [
+                  ChangeNotifierProvider(create: (_) => ChallengeProvider()),
+
           ChangeNotifierProvider(create: (_) => FireAuthProvider()),
           ChangeNotifierProvider(
             create: (_) => DashboardProvider(screens: dashboardScreens),
